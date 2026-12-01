@@ -86,6 +86,12 @@ const NAVBAR = `<!doctype html><html><head><meta charset="utf-8"><title>Portal</
 <a href="/logout" id="exit">Sair</a></div></nav>
 <main><h1>Welcome</h1><p>Plain text MA stays.</p></main></body></html>`;
 
+const NAVBAR_SPLIT = `<!doctype html><html><head><meta charset="utf-8"><title>Portal</title></head><body>
+<nav id="navbar" class="navbar"><div class="navbar-menu"><div class="holder"><span class="badge">DEV</span></div>
+<div class="navbar-user"><div class="item"><div><span id="uname" class="inst-name" title="Ana Beatriz Moreira">Ana Beatriz Moreira</span><h6 id="umat" class="inst-number" title="0001">0001</h6></div></div></div>
+<div class="navbar-tools"><div class="holder"><a href="/logout" title="Sair" aria-label="Sair"><i class="icon-exit"></i></a></div><div class="holder"><span id="tag">#Interno#</span></div></div></div></nav>
+<main><h1>Welcome</h1></main></body></html>`;
+
 const SECURE = `<!doctype html><html><head><meta charset="utf-8"><title>Secure</title></head><body><h1 id="ok">Signed-in area</h1></body></html>`;
 
 /**
@@ -111,6 +117,7 @@ function start() {
       return res.end('TOPSECRET');
     }
     if (u.pathname === '/navbar') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR); }
+    if (u.pathname === '/navbar-split') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR_SPLIT); }
     if (u.pathname === '/evil') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(EVIL); }
     if (u.pathname === '/secure') {
       if (!/(^|;\s*)sid=ok/.test(req.headers.cookie || '')) { res.writeHead(401, { 'content-type': 'text/html' }); return res.end('<h1 id="denied">Unauthorized</h1>'); }

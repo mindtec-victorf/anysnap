@@ -182,6 +182,16 @@ test('the signed-in user beside a logout link: name, code and avatar initials', 
   assert.ok(r.replaced.name >= 1);
 });
 
+test('the signed-in user in a user block that is a sibling of the logout tools', opts, async () => {
+  const r = await snapshot(`${site.url}/navbar-split`, { seed: 's' });
+  assert.ok(!r.html.includes('Ana Beatriz Moreira'));
+  assert.match(textOf(r.html, 'umat'), /^\d{4}$/);
+  assert.notEqual(textOf(r.html, 'umat'), '0001');
+  assert.ok(!r.html.includes('title="0001"'));
+  assert.ok(r.html.includes('>DEV<') && r.html.includes('>#Interno#<'));
+  assert.ok(r.replaced.name >= 1);
+});
+
 test('page scripts get no privileged function to fetch internal URLs', opts, async () => {
   const r = await snapshot(`${site.url}/evil`, { data: 'keep' });
   assert.equal(site.server.secretHits || 0, 0);

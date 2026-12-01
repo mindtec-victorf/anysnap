@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0
+## 1.0.0
 
 AnySnap freezes any web screen into one self-contained HTML file, with fake personal data.
 

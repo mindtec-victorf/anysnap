@@ -1,6 +1,6 @@
 {
   "name": "anysnap",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Freeze any web screen into one self-contained HTML file, with fake personal data.",
   "license": "PolyForm-Shield-1.0.0",
   "main": "lib/snapshot.js",
