@@ -1,0 +1,49 @@
+# AnySnap for agents
+
+`anysnap` freezes a web page into one self-contained HTML file, with personal data replaced by
+fakes of the same shape. Use it when the user wants a copy of a screen to share, attach, review or
+keep: a bug report, a design review, documentation, a prototype, a test fixture.
+
+## Run
+
+```bash
+anysnap <url> --out <file.html> --json
+```
+
+Without a global install: `node bin/anysnap.js <url> --out <file.html> --json` from this repository.
+Requires Node.js 22.13+ and Playwright with Chromium
+(`npm i -g playwright && npx playwright install chromium`).
+
+stdout carries exactly one JSON line:
+
+```json
+{"file":"/abs/page.html","url":"...","title":"...","width":1100,"height":1480,"bytes":412233,"replaced":{"email":3,"cpf":2,"cnpj":0,"phone":1,"card":0,"name":4,"data":0}}
+```
+
+On failure: `{"error":"<code>","message":"..."}` and a non-zero exit code.
+
+## Options you will need
+
+- `--data pii` (default) replaces personal data; `--data all` also replaces numbers, dates, table
+  cells and input values; `--data keep` replaces nothing — use it only when the user says the data
+  may be shared.
+- `--state <storageState.json>` or `--before <test-login-url>` for signed-in pages.
+- `--click "<visible text or css>"` (repeatable) to open a modal, tab or dropdown first;
+  `--wait <css>` to wait for content.
+- `--seed <s>` for the same fakes across runs; `--width <px>` (default 1100).
+
+## Exit codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | written |
+| 1 | unexpected error |
+| 2 | bad usage |
+| 3 | Playwright or Chromium missing |
+| 4 | page failed: navigation, `--click` target not found, `--wait` timeout |
+| 5 | personal data left after replacement; nothing was written |
+
+Never print or store real values you saw on the page; the JSON report only has counts. On exit 5,
+tell the user; do not switch to `--data keep` on your own.
+
+The full reference is [docs/skill/anysnap/SKILL.md](docs/skill/anysnap/SKILL.md).

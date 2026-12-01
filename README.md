@@ -1,0 +1,101 @@
+<p align="center">
+  <img src="docs/media/logo.svg" width="112" alt="AnySnap logo">
+</p>
+
+<h1 align="center">AnySnap</h1>
+
+<p align="center"><b>Freeze any web screen into one HTML file you can share — with every customer's data replaced by realistic fakes.</b></p>
+
+<p align="center">
+  <a href="https://github.com/mindtec-victorf/anysnap/actions/workflows/ci.yml"><img src="https://github.com/mindtec-victorf/anysnap/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Shield%201.0.0-blue.svg" alt="License: PolyForm Shield 1.0.0"></a>
+  <br>
+  <img src="https://img.shields.io/badge/Windows-supported-0078D6?logo=windows&logoColor=white" alt="Windows">
+  <img src="https://img.shields.io/badge/WSL-supported-4E9A06?logo=linux&logoColor=white" alt="WSL">
+  <img src="https://img.shields.io/badge/macOS-supported-000000?logo=apple&logoColor=white" alt="macOS">
+  <img src="https://img.shields.io/badge/Linux-supported-FCC624?logo=linux&logoColor=black" alt="Linux">
+  <br>
+  <img src="https://img.shields.io/badge/Claude_Code-CLI-D97757?logo=anthropic&logoColor=white" alt="Claude Code">
+  <img src="https://img.shields.io/badge/Codex-CLI-412991?logo=openai&logoColor=white" alt="Codex">
+  <img src="https://img.shields.io/badge/Cursor-CLI-000000?logo=cursor&logoColor=white" alt="Cursor">
+  <img src="https://img.shields.io/badge/Gemini_CLI-CLI-8E75B2?logo=googlegemini&logoColor=white" alt="Gemini CLI">
+  <img src="https://img.shields.io/badge/any_agent-JSON_CLI-555555" alt="Any agent">
+</p>
+
+![A customers screen with names, e-mails, CPFs and phones; anysnap runs; the frozen file shows the same screen with every personal value replaced](docs/media/anysnap.gif)
+
+Point AnySnap at a page — local, staging or behind a sign-in. It lets the page render, opens the
+modal you asked for, replaces personal data with fakes of the same shape and writes one HTML file
+with no scripts. Attach it to a bug report, a design review or a test, open it offline, years later.
+
+- **One file.** Stylesheets, fonts, images, canvas charts and web components are inlined. No
+  scripts, no requests, no broken layout.
+- **Fake data, real look.** Valid CPF and CNPJ in the same mask, Luhn-valid cards, the same phone
+  pattern, names of similar length. The layout does not shift.
+- **Safe by default.** The same value gets the same fake everywhere; the real one is never written,
+  logged or reported. If anything personal is left, nothing is written.
+- **The whole screen.** Inner scroll areas are expanded, modals and dropdowns opened with `--click`,
+  signed-in pages reached with a saved session or a test-login route.
+- **Any agent.** A command that answers in one JSON line, and a library for your own scripts.
+
+## Install
+
+The CLI:
+
+```bash
+npm i -g playwright && npx playwright install chromium
+npm i -g github:mindtec-victorf/anysnap
+```
+
+The library, in a project:
+
+```bash
+npm i github:mindtec-victorf/anysnap
+```
+
+## Use
+
+```bash
+anysnap https://app.acme.com/customers --out customers.html
+```
+
+Open a modal first, from a signed-in session:
+
+```bash
+anysnap https://app.acme.com/customers --state state.json --click "New customer" --out new-customer.html
+```
+
+**From any agent:** tell it to run `anysnap <url> --out <file.html> --json` and read
+[AGENTS.md](AGENTS.md).
+
+**From a script:**
+
+```js
+const { snapshot } = require('anysnap');
+
+snapshot('http://localhost:3000/orders', { out: 'orders.html', data: 'all', seed: 'docs' })
+  .then((r) => console.log(r.file, r.bytes, r.replaced));
+```
+
+## What gets replaced
+
+| `--data` | Replaced | Use it for |
+|----------|----------|------------|
+| `pii` (default) | e-mails, CPF, CNPJ, phones, card numbers, person names in name columns and the user area | sharing a real screen |
+| `all` | all of `pii`, plus table cells, input values, and numbers, money and dates in text (headings, labels, buttons and menus stay) | screens whose figures are sensitive too |
+| `keep` | nothing | data you are allowed to share |
+
+Pass `--seed <s>` to get the same fakes on every run.
+
+## Works on
+
+Windows, WSL, macOS and Linux. Requires Node.js 22.13 or newer and Playwright with Chromium.
+
+## Learn more
+
+- [AGENTS.md](AGENTS.md): how an agent calls it — result, options, exit codes.
+- [docs/skill/anysnap/SKILL.md](docs/skill/anysnap/SKILL.md): the full reference, detection and limits.
+- [CHANGELOG.md](CHANGELOG.md): what is in each release.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to help.
+
+[PolyForm Shield 1.0.0](LICENSE): free to use and change, including at work; selling it or offering a competing product is not allowed.

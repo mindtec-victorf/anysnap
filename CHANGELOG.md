@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.1.0
+
+AnySnap freezes any web screen into one self-contained HTML file, with fake personal data.
+
+- **Library and CLI:** `require('anysnap').snapshot(url, options)` and `anysnap <url> --out <file>`,
+  one JSON line with `--json`, exit codes per failure.
+- **Rendering:** headless Chromium at a chosen width, after an optional storageState and `--before`
+  visits in the same session; `--click` by visible text or CSS selector and `--wait` for a selector.
+- **Full height:** the viewport grows until inner scroll areas (`h-screen` layouts) show all their
+  content, up to 12000 px.
+- **Personal data:** `pii` (default), `keep` and `all` modes. E-mail, CPF, CNPJ, phone, Luhn cards,
+  names in name columns and the user area. Fakes keep the format, CPF and CNPJ check digits and card
+  Luhn; the same value gets the same fake, and `--seed` makes it repeatable across runs.
+- **Safety net:** the final file is scanned again; if personal data is left nothing is written
+  (exit 5). Reports carry counts only.
+- **Freezing:** no scripts, `noscript`, preloads, `base`, comments or `on*` handlers; form state as
+  attributes; stylesheets with nested `@import`, fonts (woff2 only when offered) and images as data
+  URIs; the chosen `srcset` image; canvases as images; open shadow roots as declarative shadow DOM;
+  CSSOM and adopted stylesheets kept; links made absolute.
+- **Isolation:** replacement and freezing run on a copy of the page with JavaScript disabled; Node
+  fetches only the assets the document references, pinned to the checked address, and refuses
+  private, loopback and link-local addresses unless the target itself is local.
