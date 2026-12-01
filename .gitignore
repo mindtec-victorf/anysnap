@@ -1,0 +1,9 @@
+node_modules/
+*.log
+out/
+
+# internal design notes and spikes
+docs/superpowers/
+docs/specs/
+docs/plans/
+spike/

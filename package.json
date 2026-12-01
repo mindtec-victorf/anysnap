@@ -1,0 +1,51 @@
+{
+  "name": "anysnap",
+  "version": "0.1.0",
+  "description": "Freeze any web screen into one self-contained HTML file, with fake personal data.",
+  "license": "PolyForm-Shield-1.0.0",
+  "main": "lib/snapshot.js",
+  "bin": {
+    "anysnap": "bin/anysnap.js"
+  },
+  "files": [
+    "lib/",
+    "bin/",
+    "AGENTS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "media": "node docs/media/make/build.js"
+  },
+  "peerDependencies": {
+    "playwright": ">=1.50"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "snapshot",
+    "html",
+    "freeze",
+    "single-file",
+    "pii",
+    "anonymize",
+    "fake-data",
+    "playwright",
+    "agent"
+  ],
+  "author": "AnySnap contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mindtec-victorf/anysnap.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mindtec-victorf/anysnap/issues"
+  }
+}

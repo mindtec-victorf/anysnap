@@ -1,0 +1,98 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { fake, fakeDate } = require('../lib/fakes');
+const { validCpf, validCnpj, luhn, digits, findPii, cpfCheck, cnpjCheck } = require('../lib/detect');
+
+const shape = (s) => s.replace(/\d/g, '9');
+
+test('known check digits', () => {
+  assert.equal(cpfCheck('529982247'), '25');
+  assert.equal(cnpjCheck('112223330001'), '81');
+  assert.ok(luhn('4111111111111111'));
+  assert.ok(!luhn('4111111111111112'));
+});
+
+test('CPF fakes keep the mask and have valid check digits', () => {
+  for (const v of ['529.982.247-25', '52998224725', '390.533.447-05']) {
+    for (const seed of ['a', 'b', 'c', 'd']) {
+      const f = fake('cpf', v, seed);
+      assert.equal(shape(f), shape(v));
+      assert.ok(validCpf(f), f);
+      assert.notEqual(f, v);
+    }
+  }
+});
+
+test('CNPJ fakes keep the mask, the 0001 branch and valid check digits', () => {
+  for (const v of ['11.222.333/0001-81', '11222333000181']) {
+    const f = fake('cnpj', v, 's');
+    assert.equal(shape(f), shape(v));
+    assert.ok(validCnpj(f), f);
+    assert.equal(digits(f).slice(8, 12), '0001');
+  }
+});
+
+test('card fakes pass Luhn with the same grouping and first digit', () => {
+  for (const v of ['4111 1111 1111 1111', '5500-0000-0000-0004', '378282246310005']) {
+    const f = fake('card', v, 'z');
+    assert.equal(shape(f), shape(v));
+    assert.ok(luhn(digits(f)), f);
+    assert.equal(f[0], v[0]);
+  }
+});
+
+test('phone fakes keep the pattern, the country code and the mobile 9', () => {
+  for (const v of ['(27) 99876-5432', '+55 27 3222-1100', '27 3222 1100']) {
+    const f = fake('phone', v, 'q');
+    assert.equal(shape(f), shape(v));
+  }
+  assert.ok(fake('phone', '+55 27 3222-1100', 'q').startsWith('+55 '));
+  assert.match(fake('phone', '(27) 99876-5432', 'q'), /^\(\d\d\) 9\d{4}-\d{4}$/);
+});
+
+test('e-mail fakes use example.com', () => {
+  assert.match(fake('email', 'someone@acme.test', 's'), /^[a-z]+\.[a-z]+@example\.com$/);
+});
+
+test('name fakes keep word count, case and roughly the length', () => {
+  const f = fake('name', 'Juliana Albuquerque', 's');
+  assert.equal(f.split(' ').length, 2);
+  assert.ok(Math.abs(f.length - 19) <= 6, f);
+  assert.equal(fake('name', 'JOSE DA SILVA', 's'), fake('name', 'JOSE DA SILVA', 's').toUpperCase());
+  assert.match(fake('name', 'JOSE DA SILVA', 's'), / DA /);
+});
+
+test('same seed and value give the same fake; another seed changes it', () => {
+  assert.equal(fake('cpf', '529.982.247-25', 'k'), fake('cpf', '529.982.247-25', 'k'));
+  assert.notEqual(fake('cpf', '529.982.247-25', 'k'), fake('cpf', '529.982.247-25', 'other'));
+});
+
+test('date fakes stay valid in the same format', () => {
+  for (const [v, re] of [['03/11/2024', /^(\d\d)\/(\d\d)\/\d{4}$/], ['2024-02-29', /^\d{4}-(\d\d)-(\d\d)$/], ['15/08/23', /^(\d\d)\/(\d\d)\/\d\d$/]]) {
+    for (const seed of ['1', '2', '3', '4', '5']) {
+      const f = fakeDate(v, require('../lib/fakes').stream(seed, 'data', v));
+      const m = f.match(re);
+      assert.ok(m, f);
+      const [a, b] = v.includes('-') ? [m[2], m[1]] : [m[1], m[2]];
+      assert.ok(Number(a) >= 1 && Number(a) <= 28 && Number(b) >= 1 && Number(b) <= 12, f);
+    }
+  }
+});
+
+test('data fakes keep digit counts, separators and short words', () => {
+  const v = 'R$ 1.234,56 on 03/11/2024 Shipped';
+  const f = fake('data', v, 's');
+  assert.equal(shape(f).replace(/\p{L}/gu, 'x'), shape(v).replace(/\p{L}/gu, 'x'));
+  assert.ok(f.startsWith('R$ '));
+  assert.notEqual(f, v);
+  assert.equal(fake('number', 'Total 42 items', 's').replace(/\d/g, '9'), 'Total 99 items');
+});
+
+test('fakes are detected with the type of the original', () => {
+  for (const [type, v] of [['cpf', '529.982.247-25'], ['cnpj', '11.222.333/0001-81'], ['card', '4111 1111 1111 1111'], ['phone', '(27) 99876-5432'], ['email', 'a@b.co']]) {
+    const hits = findPii(`x ${fake(type, v, 's')} y`);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0].type, type);
+  }
+});

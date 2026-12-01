@@ -1,0 +1,183 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+const { start, PII } = require('./fixtures/site');
+const { snapshot } = require('../lib/snapshot');
+const { validCpf, validCnpj } = require('../lib/detect');
+
+const CLI = path.join(__dirname, '../bin/anysnap.js');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'anysnap-test-'));
+let havePw = true;
+try { require('../lib/runtime').playwright(); } catch (_) { havePw = false; }
+const opts = { skip: !havePw && 'Playwright not installed', timeout: 120000 };
+
+let site;
+const results = {};
+test.before(async () => { site = await start(); });
+test.after(async () => { await site.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+
+/**
+ * Runs the CLI and collects its exit code and output.
+ * @param {string[]} args
+ * @param {object} [env]
+ * @returns {Promise<{code: number, stdout: string, stderr: string}>}
+ */
+function cli(args, env = {}) {
+  return new Promise((resolve) => {
+    const p = spawn(process.execPath, [CLI, ...args], { env: { ...process.env, ...env } });
+    let stdout = '', stderr = '';
+    p.stdout.on('data', (d) => { stdout += d; });
+    p.stderr.on('data', (d) => { stderr += d; });
+    p.on('close', (code) => resolve({ code, stdout, stderr }));
+  });
+}
+
+/**
+ * Freezes the fixture app once per key and caches the result.
+ * @param {string} key
+ * @param {object} options
+ * @returns {Promise<object>}
+ */
+async function app(key, options) {
+  if (!results[key]) results[key] = await snapshot(`${site.url}/app`, { click: ['Open details'], ...options });
+  return results[key];
+}
+
+const textOf = (html, id) => (html.match(new RegExp(`id="${id}"[^>]*>([^<]*)`)) || [])[1];
+
+test('freezes the page: no scripts, handlers, preloads, comments or base', opts, async () => {
+  const { html } = await app('pii', { seed: 'one' });
+  assert.ok(!/<script|<noscript|onclick=|rel="preload"|<base|<!--/i.test(html));
+  assert.match(html, /^<!doctype html>/);
+  assert.match(html, /<meta charset="utf-8">/);
+});
+
+test('inlines stylesheets with @import, fonts as woff2 only, and images', opts, async () => {
+  const { html } = await app('pii', { seed: 'one' });
+  assert.ok(!/<link[^>]+stylesheet/.test(html));
+  assert.match(html, /\.hero\{background:url\("data:image\/png;base64,/);
+  assert.match(html, /url\("data:font\/woff2;base64,/);
+  assert.ok(!/demo\.ttf|truetype|@import/.test(html));
+  assert.match(html, /id="logo" src="data:image\/svg\+xml;base64,/);
+});
+
+test('keeps JS-rendered content, the modal opened by --click and form state', opts, async () => {
+  const { html } = await app('pii', { seed: 'one' });
+  assert.match(html, /<nav id="menu"><a href="http:\/\/127\.0\.0\.1:\d+\/home"><svg class="icon"/);
+  assert.match(html, /class="modal open"/);
+  assert.match(html, /Details panel/);
+  assert.match(html, /id="agree" type="checkbox" checked/);
+  assert.match(html, /<option selected="">Two<\/option>/);
+  assert.ok(!html.includes('hunter2'));
+});
+
+test('measures the full height of an inner scroll area', opts, async () => {
+  const r = await app('pii', { seed: 'one' });
+  assert.ok(r.height > 60 * 40, `height ${r.height}`);
+  assert.ok(r.height <= 12000);
+});
+
+test('turns a canvas into an image and keeps the shadow DOM', opts, async () => {
+  const { html } = await app('pii', { seed: 'one' });
+  assert.ok(!html.includes('<canvas'));
+  assert.match(html, /<img id="chart" src="data:image\/png;base64,[^"]+"[^>]*style="width:200px;height:100px"/);
+  assert.match(html, /<x-card id="card"><template shadowrootmode="open"><style>p \{ color: rgb\(1, 2, 3\); \}<\/style><p class="inner">Shadow hello /);
+});
+
+test('replaces every personal value, with the same fake for the same value', opts, async () => {
+  const r = await app('pii', { seed: 'one' });
+  const all = [PII.email, PII.cpf, PII.cpfBare, PII.cnpj, PII.phone, PII.card, PII.user, PII.inputCpf, ...PII.names];
+  for (const v of all) assert.ok(!r.html.includes(v), `left: ${v}`);
+  assert.equal(r.html.includes(PII.inputName), true);
+  const fakeEmail = textOf(r.html, 'contact').match(/\S+@example\.com/)[0];
+  assert.ok(r.html.includes(`Shadow hello ${fakeEmail}`));
+  assert.ok(r.html.includes(`Call ${fakeEmail}`));
+  const fakePhone = textOf(r.html, 'contact').match(/\(\d\d\) 9\d{4}-\d{4}/)[0];
+  assert.ok(r.html.includes(`Owner phone ${fakePhone}`));
+  const firstName = r.html.match(/<tbody><tr><td>([^<]+)</)[1];
+  assert.equal(textOf(r.html, 'mention'), `Last edited by ${firstName}.`);
+  assert.ok(!r.title.includes(PII.user));
+  assert.deepEqual(Object.keys(r.replaced), ['email', 'cpf', 'cnpj', 'phone', 'card', 'name', 'data']);
+  assert.ok(r.replaced.email >= 3 && r.replaced.cpf >= 3 && r.replaced.name >= 4 && r.replaced.data === 0);
+});
+
+test('CPF and CNPJ fakes have valid check digits and the same mask', opts, async () => {
+  const { html } = await app('pii', { seed: 'one' });
+  const contact = textOf(html, 'contact');
+  const cpf = contact.match(/CPF (\d{3}\.\d{3}\.\d{3}-\d{2})/)[1];
+  const cnpj = contact.match(/CNPJ (\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})/)[1];
+  assert.ok(validCpf(cpf) && validCnpj(cnpj));
+  const bare = textOf(html, 'bare').match(/\d{11}/)[0];
+  assert.ok(validCpf(bare));
+});
+
+test('the same seed gives the same fakes across runs', opts, async () => {
+  const a = await app('pii', { seed: 'one' });
+  const b = await app('pii-again', { seed: 'one' });
+  const c = await app('pii-other', { seed: 'two' });
+  assert.equal(textOf(a.html, 'contact'), textOf(b.html, 'contact'));
+  assert.notEqual(textOf(a.html, 'contact'), textOf(c.html, 'contact'));
+});
+
+test('keep mode replaces nothing', opts, async () => {
+  const r = await app('keep', { data: 'keep' });
+  for (const v of [PII.email, PII.cpf, PII.card, PII.names[0], PII.user]) assert.ok(r.html.includes(v), v);
+  assert.equal(Object.values(r.replaced).reduce((a, b) => a + b, 0), 0);
+});
+
+test('all mode replaces table numbers, dates and inputs keeping their shape', opts, async () => {
+  const r = await snapshot(`${site.url}/data`, { data: 'all', seed: 's' });
+  const cells = [...r.html.match(/<tbody>(.*)<\/tbody>/s)[1].matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
+  const before = ['10234', '03/11/2024', 'R$ 1.234,56', 'Shipped', '10235', '2024-02-29', 'R$ 87,10', 'Pending'];
+  const shape = (s) => s.replace(/\d/g, '9').replace(/\p{Ll}/gu, 'a').replace(/\p{Lu}/gu, 'A');
+  cells.forEach((c, i) => { assert.notEqual(c, before[i]); assert.equal(shape(c), shape(before[i])); });
+  assert.match(cells[1], /^(0[1-9]|1\d|2[0-8])\/(0[1-9]|1[0-2])\/\d{4}$/);
+  assert.match(textOf(r.html, 'free'), /^Paid \d{4} on \d\d\/\d\d\/\d{4} at \d\d:\d\d, contact [a-z]+\.[a-z]+@example\.com\.$/);
+  assert.ok(!textOf(r.html, 'free').includes('4321'));
+  assert.ok(r.html.includes('<h1>Orders 2024</h1>') && r.html.includes('<label>Total 2024</label>') && r.html.includes('Pay 99'));
+  assert.ok(!r.html.includes('value="12345"'));
+  assert.ok(r.replaced.data >= 9 && r.replaced.email === 1);
+});
+
+test('a cookie-protected page is reached through --before', opts, async () => {
+  const out = path.join(dir, 'secure.html');
+  const denied = await snapshot(`${site.url}/secure`, {});
+  assert.match(denied.html, /Unauthorized/);
+  const res = await cli([`${site.url}/secure`, '--out', out, '--before', `${site.url}/test-login`, '--json']);
+  assert.equal(res.code, 0, res.stdout + res.stderr);
+  const report = JSON.parse(res.stdout);
+  assert.deepEqual(Object.keys(report), ['file', 'url', 'title', 'width', 'height', 'bytes', 'replaced']);
+  assert.equal(report.title, 'Secure');
+  assert.equal(res.stderr, '');
+  assert.match(fs.readFileSync(out, 'utf8'), /Signed-in area/);
+});
+
+test('the safety net refuses to write when personal data remains (test-only switch)', opts, async () => {
+  const out = path.join(dir, 'residual.html');
+  const res = await cli([`${site.url}/app`, '--out', out, '--json'], { ANYSNAP_TEST_FORCE_RESIDUAL: '1' });
+  assert.equal(res.code, 5);
+  const report = JSON.parse(res.stdout);
+  assert.equal(report.error, 'residual_pii');
+  assert.ok(report.residual.cpf >= 1 && report.residual.email >= 1);
+  assert.ok(!res.stdout.includes(PII.cpf) && !res.stdout.includes(PII.email));
+  assert.equal(fs.existsSync(out), false);
+});
+
+test('human output and exit codes for bad usage and failed pages', opts, async () => {
+  const out = path.join(dir, 'human.html');
+  const ok = await cli([`${site.url}/data`, '--out', out, '--data', 'all']);
+  assert.equal(ok.code, 0);
+  assert.match(ok.stdout, /human\.html \(\d+ KB, 1100x900\) replaced: .*data/);
+  assert.equal((await cli([`${site.url}/data`])).code, 2);
+  assert.equal((await cli([`${site.url}/data`, '--out', out, '--data', 'nope'])).code, 2);
+  assert.equal((await cli([`${site.url}/data`, '--out', out, '--bogus'])).code, 2);
+  assert.equal((await cli(['--help'])).code, 0);
+  const miss = await cli([`${site.url}/data`, '--out', out, '--click', 'No such button', '--json']);
+  assert.equal(miss.code, 4);
+  assert.equal(JSON.parse(miss.stdout).error, 'click_not_found');
+  assert.equal((await cli(['http://127.0.0.1:1/x', '--out', out])).code, 4);
+});

@@ -1,0 +1,110 @@
+'use strict';
+const http = require('http');
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10" fill="#4f46e5"/></svg>';
+
+const PII = {
+  email: 'maria.souza@acme.test',
+  cpf: '529.982.247-25',
+  cpfBare: '52998224725',
+  cnpj: '11.222.333/0001-81',
+  phone: '(27) 99876-5432',
+  card: '4111 1111 1111 1111',
+  user: 'Maria Souza',
+  names: ['Carlos Pereira', 'Juliana Albuquerque'],
+  inputName: 'Roberto Nogueira',
+  inputCpf: '390.533.447-05',
+};
+
+const BASE_CSS = `@font-face{font-family:Demo;src:url(/fonts/demo.woff2) format("woff2"),url(/fonts/demo.ttf) format("truetype")}
+body{font-family:Demo,sans-serif;margin:0}`;
+const MAIN_CSS = `@import url("/css/base.css");
+.hero{background:url(/img/bg.png) repeat;height:40px}
+.shell{display:flex;height:100vh}.side{width:200px}.content{flex:1;overflow-y:auto}
+.row{height:40px;border-bottom:1px solid #ddd}
+.modal{display:none}.modal.open{display:block}`;
+
+const APP = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Customers of ${PII.user}</title>
+<link rel="stylesheet" href="/css/main.css"><link rel="preload" href="/x.js" as="script"><base href="/">
+</head><body>
+<div class="shell">
+  <aside class="side"><nav id="menu"></nav><header><span class="user-name">${PII.user}</span></header></aside>
+  <main class="content" id="content">
+    <div class="hero"></div>
+    <img id="logo" src="/img/logo.svg" alt="logo" onclick="alert(1)">
+    <p id="contact">Contact ${PII.email} or ${PII.phone}. CPF ${PII.cpf}, CNPJ ${PII.cnpj}, card ${PII.card}.</p>
+    <p id="bare">Document ${PII.cpfBare}</p>
+    <!-- internal note for ${PII.email} -->
+    <table id="people"><thead><tr><th>Name</th><th>City</th></tr></thead>
+      <tbody><tr><td>${PII.names[0]}</td><td>Vitoria</td></tr><tr><td>${PII.names[1]}</td><td>Serra</td></tr></tbody></table>
+    <p id="mention">Last edited by ${PII.names[0]}.</p>
+    <form><input id="fname"><input id="fcpf"><input id="pass" type="password"><textarea id="notes"></textarea>
+      <select id="sel"><option>One</option><option>Two</option></select><input id="agree" type="checkbox"></form>
+    <canvas id="chart" width="200" height="100"></canvas>
+    <x-card id="card"></x-card>
+    <button id="open">Open details</button>
+    <div class="modal" id="modal"><h2>Details panel</h2><p>Owner phone ${PII.phone}</p></div>
+    ${Array.from({ length: 60 }, (_, i) => `<div class="row">Row ${i + 1}</div>`).join('')}
+    <div id="last">End of list</div>
+  </main>
+</div>
+<noscript>Enable JS</noscript>
+<script>
+document.getElementById('menu').innerHTML = ['Home','Reports','Settings'].map((t) => '<a href="/' + t.toLowerCase() + '"><svg class="icon" width="16" height="16"><rect width="16" height="16" fill="#0a0"/></svg>' + t + '</a>').join(' ');
+document.getElementById('fname').value = '${PII.inputName}';
+document.getElementById('fcpf').value = '${PII.inputCpf}';
+document.getElementById('pass').value = 'hunter2';
+document.getElementById('notes').value = 'Call ${PII.email}';
+document.getElementById('sel').value = 'Two';
+document.getElementById('agree').checked = true;
+const c = document.getElementById('chart').getContext('2d'); c.fillStyle = '#e11d48'; c.fillRect(10, 10, 50, 80); c.fillRect(80, 40, 50, 50);
+customElements.define('x-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>p{color:rgb(1, 2, 3)}</style><p class="inner">Shadow hello ${PII.email}</p>'; } });
+document.getElementById('open').addEventListener('click', () => document.getElementById('modal').classList.add('open'));
+</script></body></html>`;
+
+const DATA = `<!doctype html><html><head><meta charset="utf-8"><title>Orders</title></head><body>
+<h1>Orders 2024</h1><label>Total 2024</label>
+<table id="orders"><thead><tr><th>Order</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+<tbody><tr><td>10234</td><td>03/11/2024</td><td>R$ 1.234,56</td><td>Shipped</td></tr>
+<tr><td>10235</td><td>2024-02-29</td><td>R$ 87,10</td><td>Pending</td></tr></tbody></table>
+<p id="free">Paid 4321 on 15/08/2023 at 14:35, contact ${PII.email}.</p>
+<input id="qty" value="12345">
+<button>Pay 99</button></body></html>`;
+
+const SECURE = `<!doctype html><html><head><meta charset="utf-8"><title>Secure</title></head><body><h1 id="ok">Signed-in area</h1></body></html>`;
+
+/**
+ * Starts the fixture site on a random local port.
+ * @returns {Promise<{url: string, close: () => Promise<void>, server: http.Server}>}
+ */
+function start() {
+  const routes = {
+    '/app': ['text/html', APP], '/data': ['text/html', DATA],
+    '/css/main.css': ['text/css', MAIN_CSS], '/css/base.css': ['text/css', BASE_CSS],
+    '/img/bg.png': ['image/png', PNG], '/img/logo.svg': ['image/svg+xml', SVG],
+    '/fonts/demo.woff2': ['font/woff2', Buffer.from('wOF2-demo-font')], '/fonts/demo.ttf': ['font/ttf', Buffer.from('ttf-demo-font')],
+  };
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/test-login') {
+      res.writeHead(200, { 'content-type': 'text/html', 'set-cookie': 'sid=ok; Path=/' });
+      return res.end('<p>signed in</p>');
+    }
+    if (u.pathname === '/secure') {
+      if (!/(^|;\s*)sid=ok/.test(req.headers.cookie || '')) { res.writeHead(401, { 'content-type': 'text/html' }); return res.end('<h1 id="denied">Unauthorized</h1>'); }
+      res.writeHead(200, { 'content-type': 'text/html' });
+      return res.end(SECURE);
+    }
+    const r = routes[u.pathname];
+    if (!r) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'content-type': r[0] });
+    res.end(r[1]);
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => {
+    const url = `http://127.0.0.1:${server.address().port}`;
+    resolve({ url, server, close: () => new Promise((r) => server.close(r)) });
+  }));
+}
+
+module.exports = { start, PII };
