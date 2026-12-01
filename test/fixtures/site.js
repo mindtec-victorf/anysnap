@@ -72,6 +72,14 @@ const DATA = `<!doctype html><html><head><meta charset="utf-8"><title>Orders</ti
 <input id="qty" value="12345">
 <button>Pay 99</button></body></html>`;
 
+const EVIL = `<!doctype html><html><head><meta charset="utf-8"><title>Evil</title></head><body><p id="out">idle</p>
+<script>setInterval(async () => {
+  for (const k of Object.keys(window)) {
+    if (!/anysnap/i.test(k) || typeof window[k] !== 'function') continue;
+    try { document.getElementById('out').textContent = String(await window[k]('x', location.origin + '/secret')); } catch (e) {}
+  }
+}, 5);</script></body></html>`;
+
 const SECURE = `<!doctype html><html><head><meta charset="utf-8"><title>Secure</title></head><body><h1 id="ok">Signed-in area</h1></body></html>`;
 
 /**
@@ -91,6 +99,12 @@ function start() {
       res.writeHead(200, { 'content-type': 'text/html', 'set-cookie': 'sid=ok; Path=/' });
       return res.end('<p>signed in</p>');
     }
+    if (u.pathname === '/secret') {
+      server.secretHits = (server.secretHits || 0) + 1;
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      return res.end('TOPSECRET');
+    }
+    if (u.pathname === '/evil') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(EVIL); }
     if (u.pathname === '/secure') {
       if (!/(^|;\s*)sid=ok/.test(req.headers.cookie || '')) { res.writeHead(401, { 'content-type': 'text/html' }); return res.end('<h1 id="denied">Unauthorized</h1>'); }
       res.writeHead(200, { 'content-type': 'text/html' });

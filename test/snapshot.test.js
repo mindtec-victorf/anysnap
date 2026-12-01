@@ -167,6 +167,13 @@ test('the safety net refuses to write when personal data remains (test-only swit
   assert.equal(fs.existsSync(out), false);
 });
 
+test('page scripts get no privileged function to fetch internal URLs', opts, async () => {
+  const r = await snapshot(`${site.url}/evil`, { data: 'keep' });
+  assert.equal(site.server.secretHits || 0, 0);
+  assert.ok(!r.html.includes('TOPSECRET'));
+  assert.match(r.html, /id="out">idle</);
+});
+
 test('human output and exit codes for bad usage and failed pages', opts, async () => {
   const out = path.join(dir, 'human.html');
   const ok = await cli([`${site.url}/data`, '--out', out, '--data', 'all']);

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="AnySnap">
+  <defs>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366F1"/>
+      <stop offset="1" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#frame)"/>
+  <path d="M34 8 H94 C108.4 8 120 19.6 120 34 V58 H8 V34 C8 19.6 19.6 8 34 8 Z" fill="url(#shine)"/>
+  <path d="M24 42 V30 C24 26.7 26.7 24 30 24 H42 M86 24 H98 C101.3 24 104 26.7 104 30 V42 M104 86 V98 C104 101.3 101.3 104 98 104 H86 M42 104 H30 C26.7 104 24 101.3 24 98 V86" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <rect x="40" y="38" width="48" height="52" rx="6" fill="#FFFFFF" fill-opacity="0.92"/>
+  <path d="M48 50 H72 M48 60 H80 M48 70 H64" stroke="#4F46E5" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="84" cy="84" r="16" fill="#FFFFFF"/>
+  <path d="M84 74 V94 M75.3 79 L92.7 89 M75.3 89 L92.7 79" stroke="#0891B2" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M84 74 L81 71 M84 74 L87 71 M84 94 L81 97 M84 94 L87 97" stroke="#0891B2" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
