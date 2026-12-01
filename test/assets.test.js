@@ -1,56 +1,70 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createFetcher, privateIp } = require('../lib/assets');
+const http = require('http');
+const { createFetcher, privateIp, ipBytes, pinnedGet } = require('../lib/assets');
 const { inlineCss, preferWoff2 } = require('../lib/css');
 
 /**
- * A fake Playwright request context that serves fixed responses and records every URL asked.
+ * Starts a local server that answers every path with fixed responses and records each request.
  * @param {Record<string, {status?: number, body?: string, type?: string, location?: string}>} routes
- * @returns {{get: Function, asked: string[]}}
+ * @returns {Promise<{origin: string, seen: {url: string, host: string, cookie?: string}[], close: () => void}>}
  */
-function fakeRequest(routes) {
-  const asked = [];
-  return {
-    asked,
-    get: async (url) => {
-      asked.push(url);
-      const r = routes[url] || { status: 404 };
-      const status = r.status || 200;
-      return {
-        status: () => status, ok: () => status >= 200 && status < 300,
-        headers: () => ({ 'content-type': r.type || 'text/plain', ...(r.location ? { location: r.location } : {}) }),
-        body: async () => Buffer.from(r.body || ''),
-      };
-    },
-  };
+function server(routes) {
+  const seen = [];
+  const s = http.createServer((req, res) => {
+    seen.push({ url: req.url, host: req.headers.host, cookie: req.headers.cookie });
+    const r = routes[req.url] || { status: 404 };
+    res.writeHead(r.status || 200, { 'content-type': r.type || 'text/plain', ...(r.location ? { location: r.location } : {}) });
+    res.end(r.body || '');
+  });
+  return new Promise((ok) => s.listen(0, '127.0.0.1', () => ok({ origin: `http://127.0.0.1:${s.address().port}`, port: s.address().port, seen, close: () => s.close() })));
 }
 
-test('private, loopback and link-local addresses', () => {
-  for (const ip of ['127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1']) assert.ok(privateIp(ip), ip);
-  for (const ip of ['93.184.215.14', '8.8.8.8', '2606:4700::1111', '172.32.0.1']) assert.ok(!privateIp(ip), ip);
+const session = { cookies: async () => 'sid=ok' };
+
+test('IPv6 in every form is parsed to the same bytes', () => {
+  const v4 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 127, 0, 0, 1];
+  for (const f of ['::ffff:127.0.0.1', '::ffff:7f00:1', '[::ffff:7f00:1]', '0:0:0:0:0:ffff:7f00:0001', '::FFFF:7F00:1']) assert.deepEqual(ipBytes(f), v4, f);
+  assert.deepEqual(ipBytes('fe80::1%eth0').slice(0, 2), [0xfe, 0x80]);
+  assert.equal(ipBytes('example.com'), null);
 });
 
-test('a public target never reaches internal addresses, not even through a redirect', async () => {
-  const req = fakeRequest({
-    'http://93.184.215.14/a.png': { body: 'png', type: 'image/png' },
-    'http://93.184.215.14/hop': { status: 302, location: 'http://169.254.169.254/latest/meta-data' },
-  });
-  const f = await createFetcher(req, { target: 'http://93.184.215.14/page', maxBytes: 1024 });
-  assert.equal(await f.asset('http://127.0.0.1:8080/secret'), null);
-  assert.equal(await f.text('http://169.254.169.254/latest/meta-data'), null);
-  assert.equal(await f.text('http://[::1]/x'), null);
-  assert.equal(await f.text('http://93.184.215.14/hop'), null);
-  assert.equal(await f.asset('file:///etc/passwd'), null);
-  assert.equal(await f.asset('http://93.184.215.14/a.png'), 'data:image/png;base64,cG5n');
-  assert.deepEqual(req.asked, ['http://93.184.215.14/hop', 'http://93.184.215.14/a.png']);
+test('private, loopback, link-local and tunnelling addresses are refused in every form', () => {
+  const refused = ['127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '198.18.0.1',
+    '::', '::1', '[::1]', '0:0:0:0:0:0:0:1', '::7f00:1', '::127.0.0.1', '::ffff:127.0.0.1', '::ffff:7f00:1', '[::ffff:a9fe:a9fe]', '::ffff:10.0.0.1',
+    '64:ff9b::7f00:1', '64:ff9b::8.8.8.8', '64:ff9b:1::1', '2002:7f00:1::', 'fc00::1', 'fd12:3456::1', 'fe80::1', 'febf::1', 'fec0::1', 'ff02::1', 'nonsense'];
+  for (const ip of refused) assert.ok(privateIp(ip), ip);
+  for (const ip of ['93.184.215.14', '8.8.8.8', '172.32.0.1', '2606:4700::1111', '::ffff:8.8.8.8', '::ffff:808:808', '2002:808:808::1']) assert.ok(!privateIp(ip), ip);
 });
 
-test('a local target may load local assets, within the size limit', async () => {
-  const req = fakeRequest({ 'http://127.0.0.1:9/a.svg': { body: '<svg/>', type: 'application/octet-stream' }, 'http://127.0.0.1:9/big.png': { body: 'x'.repeat(2000) } });
-  const f = await createFetcher(req, { target: 'http://127.0.0.1:9/app', maxBytes: 1024 });
-  assert.equal(await f.asset('http://127.0.0.1:9/a.svg'), `data:image/svg+xml;base64,${Buffer.from('<svg/>').toString('base64')}`);
-  assert.equal(await f.asset('http://127.0.0.1:9/big.png'), null);
+test('a public target never reaches internal addresses', async () => {
+  const s = await server({ '/secret': { body: 'TOPSECRET' } });
+  const f = await createFetcher(session, { target: 'http://93.184.215.14/page', maxBytes: 1024 });
+  for (const u of [`${s.origin}/secret`, `http://[::ffff:7f00:1]:${s.port}/secret`, `http://localhost:${s.port}/secret`, `http://2130706433:${s.port}/secret`, 'http://169.254.169.254/latest/meta-data', 'file:///etc/passwd', 'ftp://93.184.215.14/x']) {
+    assert.equal(await f.text(u), null, u);
+  }
+  assert.equal(s.seen.length, 0);
+  s.close();
+});
+
+test('the connection goes to the checked address, whatever DNS says later', async () => {
+  const s = await server({ '/x': { body: 'pinned' } });
+  const res = await pinnedGet(`http://rebind.invalid:${s.port}/x`, { address: '127.0.0.1', family: 4 }, {}, 1024);
+  assert.equal(res.body.toString(), 'pinned');
+  assert.equal(s.seen[0].host, `rebind.invalid:${s.port}`);
+  s.close();
+});
+
+test('a local target loads local assets with the session, follows redirects, keeps the size limit', async () => {
+  const s = await server({ '/a.svg': { body: '<svg/>', type: 'application/octet-stream' }, '/big.png': { body: 'x'.repeat(2000) }, '/hop': { status: 302, location: '/a.svg' } });
+  const f = await createFetcher(session, { target: `${s.origin}/app`, maxBytes: 1024 });
+  const svg = `data:image/svg+xml;base64,${Buffer.from('<svg/>').toString('base64')}`;
+  assert.equal(await f.asset(`${s.origin}/a.svg`), svg);
+  assert.equal(await f.asset(`${s.origin}/hop`), svg);
+  assert.equal(await f.asset(`${s.origin}/big.png`), null);
+  assert.equal(s.seen[0].cookie, 'sid=ok');
+  s.close();
 });
 
 test('CSS: nested imports, media lists, woff2 only, absolute fallback', async () => {
