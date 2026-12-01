@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: npm ci
+      - run: npm run lint
       - run: npm install -g playwright@1.61.0
       - run: npx playwright@1.61.0 install --only-shell chromium
       - name: npm test (Node 22)

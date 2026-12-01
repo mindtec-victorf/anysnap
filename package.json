@@ -19,7 +19,8 @@
   },
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "media": "node docs/media/make/build.js"
+    "media": "node docs/media/make/build.js",
+    "lint": "eslint ."
   },
   "peerDependencies": {
     "playwright": ">=1.50"
@@ -47,5 +48,9 @@
   },
   "bugs": {
     "url": "https://github.com/mindtec-victorf/anysnap/issues"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsdoc": "^65.6.2"
   }
 }
