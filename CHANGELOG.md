@@ -11,7 +11,9 @@ AnySnap freezes any web screen into one self-contained HTML file, with fake pers
 - **Full height:** the viewport grows until inner scroll areas (`h-screen` layouts) show all their
   content, up to 12000 px.
 - **Personal data:** `pii` (default), `keep` and `all` modes. E-mail, CPF, CNPJ, phone, Luhn cards,
-  names in name columns and the user area. Fakes keep the format, CPF and CNPJ check digits and card
+  names in name columns and the user area (user selectors, or the text beside a sign-out link or an
+  avatar in a header or nav, with a short code under it), and avatar initials that follow the fake
+  name. Fakes keep the format, CPF and CNPJ check digits and card
   Luhn; the same value gets the same fake, and `--seed` makes it repeatable across runs.
 - **Safety net:** the final file is scanned again; if personal data is left nothing is written
   (exit 5). Reports carry counts only.

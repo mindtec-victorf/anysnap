@@ -81,7 +81,7 @@ snapshot('http://localhost:3000/orders', { out: 'orders.html', data: 'all', seed
 
 | `--data` | Replaced | Use it for |
 |----------|----------|------------|
-| `pii` (default) | e-mails, CPF, CNPJ, phones, card numbers, person names in name columns and the user area | sharing a real screen |
+| `pii` (default) | e-mails, CPF, CNPJ, phones, card numbers, person names in name columns and the signed-in user's area, with their avatar initials | sharing a real screen |
 | `all` | all of `pii`, plus table cells, input values, and numbers, money and dates in text (headings, labels, buttons and menus stay) | screens whose figures are sensitive too |
 | `keep` | nothing | data you are allowed to share |
 

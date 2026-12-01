@@ -75,8 +75,11 @@ for exit 5.
   e-mail, CPF and CNPJ (masked, or bare with valid check digits), phones, and card numbers that
   pass Luhn.
 - **Names** in table columns whose header is a name (`Name`, `Customer`, `User`, `Contact`, `Nome`,
-  `Cliente`…) and in the signed-in user's area (`[data-user]`, `.user-name`, `header [class*=user]`…).
-  The same name is then replaced everywhere else on the page.
+  `Cliente`…) and in the signed-in user's area: `[data-user]`, `.user-name`, `header [class*=user]`…,
+  and the short text beside a sign-out link or button (`logout`, `sign out`, `sair`) or an avatar in a
+  `header`, `nav` or `[role=banner]`. A short code under the user's name (an employee number) gets a
+  number of the same format. The same name is then replaced everywhere else on the page, and its
+  initials (avatars, badges, `title`, `aria-label`) become the fake name's initials.
 - **Fakes keep the format:** valid CPF and CNPJ in the same mask, the same phone pattern, Luhn-valid
   cards with the same grouping, `name.surname@example.com`, Brazilian names of similar length.
   The same real value always gets the same fake on the page.

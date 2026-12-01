@@ -80,6 +80,12 @@ const EVIL = `<!doctype html><html><head><meta charset="utf-8"><title>Evil</titl
   }
 }, 5);</script></body></html>`;
 
+const NAVBAR = `<!doctype html><html><head><meta charset="utf-8"><title>Portal</title></head><body>
+<nav id="navbar" class="navbar"><a class="brand" href="/">Portal</a><ul><li><a href="/reports">Reports</a></li></ul>
+<div class="right"><span class="avatar" id="av" aria-label="AM">AM</span><div class="who"><span id="uname">Ana Beatriz Moreira</span><br><small id="umat">0001</small></div>
+<a href="/logout" id="exit">Sair</a></div></nav>
+<main><h1>Welcome</h1><p>Plain text MA stays.</p></main></body></html>`;
+
 const SECURE = `<!doctype html><html><head><meta charset="utf-8"><title>Secure</title></head><body><h1 id="ok">Signed-in area</h1></body></html>`;
 
 /**
@@ -104,6 +110,7 @@ function start() {
       res.writeHead(200, { 'content-type': 'text/plain' });
       return res.end('TOPSECRET');
     }
+    if (u.pathname === '/navbar') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR); }
     if (u.pathname === '/evil') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(EVIL); }
     if (u.pathname === '/secure') {
       if (!/(^|;\s*)sid=ok/.test(req.headers.cookie || '')) { res.writeHead(401, { 'content-type': 'text/html' }); return res.end('<h1 id="denied">Unauthorized</h1>'); }

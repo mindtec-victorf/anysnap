@@ -17,9 +17,9 @@ const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>
 .card{background:#fff;border-radius:12px;box-shadow:0 1px 3px #0f172a14;padding:16px 18px}
 h1{font-size:20px;margin:0 0 12px}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:#64748b;font-weight:600;padding:8px 6px;border-bottom:1px solid #e2e8f0}
 td{padding:10px 6px;border-bottom:1px solid #f1f5f9}td.n{font-weight:600}.pill{background:#dcfce7;color:#166534;border-radius:999px;padding:2px 8px;font-size:12px}
-.k{color:#64748b;font-size:12px}.v{font-size:24px;font-weight:700;margin-bottom:10px}
+.out{color:#c7d2fe;font-size:12px;text-decoration:none;margin-left:6px}.k{color:#64748b;font-size:12px}.v{font-size:24px;font-weight:700;margin-bottom:10px}
 </style></head><body>
-<div class="top"><b>◆ Acme CRM</b><div class="me" data-user><span>Fernanda Lima</span><span class="av">FL</span></div></div>
+<div class="top"><b>◆ Acme CRM</b><div class="me"><span>Fernanda Lima</span><span class="av">FL</span><a class="out" href="/logout">Sign out</a></div></div>
 <div class="wrap"><div class="card"><h1>Customers</h1><table><thead><tr><th>Name</th><th>E-mail</th><th>CPF</th><th>Phone</th><th>Balance</th></tr></thead><tbody>
 ${PEOPLE.map((p) => `<tr><td class="n">${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td><td>${p[4]}</td></tr>`).join('')}
 </tbody></table></div>

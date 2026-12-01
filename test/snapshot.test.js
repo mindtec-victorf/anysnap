@@ -167,6 +167,21 @@ test('the safety net refuses to write when personal data remains (test-only swit
   assert.equal(fs.existsSync(out), false);
 });
 
+test('the signed-in user beside a logout link: name, code and avatar initials', opts, async () => {
+  const r = await snapshot(`${site.url}/navbar`, { seed: 's' });
+  const name = textOf(r.html, 'uname');
+  assert.notEqual(name, 'Ana Beatriz Moreira');
+  assert.ok(!r.html.includes('Ana Beatriz Moreira'));
+  const words = name.split(' ');
+  const initials = (words[0][0] + words[words.length - 1][0]).toUpperCase();
+  assert.equal(textOf(r.html, 'av'), initials);
+  assert.match(r.html, new RegExp(`aria-label="${initials}"`));
+  assert.match(textOf(r.html, 'umat'), /^\d{4}$/);
+  assert.notEqual(textOf(r.html, 'umat'), '0001');
+  assert.ok(r.html.includes('>Reports<') && r.html.includes('>Portal<') && r.html.includes('>Sair<') && r.html.includes('Plain text MA stays.'));
+  assert.ok(r.replaced.name >= 1);
+});
+
 test('page scripts get no privileged function to fetch internal URLs', opts, async () => {
   const r = await snapshot(`${site.url}/evil`, { data: 'keep' });
   assert.equal(site.server.secretHits || 0, 0);

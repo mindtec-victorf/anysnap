@@ -51,7 +51,22 @@ test('the safety net reports leftovers by type only', () => {
   assert.ok(!JSON.stringify(left).includes('529'));
 });
 
-test('a user-menu label that is not a name is left alone', () => {
-  const p = plan([{ text: '3 new', ctx: 'user' }], { mode: 'pii', seed: 's' });
-  assert.equal(p.edits.length, 0);
+test('in the user area only digits change in a label that is not a name', () => {
+  const targets = [{ text: '3 new', ctx: 'user' }, { text: '0001', ctx: 'user' }];
+  const out = apply(targets, plan(targets, { mode: 'pii', seed: 's' }));
+  assert.match(out[0], /^\d new$/);
+  assert.match(out[1], /^\d{4}$/);
+  assert.notEqual(out[1], '0001');
+});
+
+test('avatar initials follow the fake name, in text and attributes, anywhere on the page', () => {
+  const targets = [{ text: 'Fernanda Lima', ctx: 'user' }, { text: ' FL ', ctx: 'free' }, { text: 'FL', ctx: 'attr' }, { text: 'Carlos Alberto Pereira', ctx: 'name' }, { text: 'CAP', ctx: 'cell' }, { text: 'CP', ctx: 'attr' }, { text: 'MA', ctx: 'free' }];
+  const p = plan(targets, { mode: 'pii', seed: 's' });
+  const out = apply(targets, p);
+  const ini = (n, three) => { const w = n.split(' ').filter((x) => !/^(da|de|do|das|dos|e)$/i.test(x)); return (w[0][0] + (three ? w[1][0] : '') + w[w.length - 1][0]).toUpperCase(); };
+  assert.equal(out[1], ` ${ini(out[0])} `);
+  assert.equal(out[2], ini(out[0]));
+  assert.equal(out[4], ini(out[3], true));
+  assert.equal(out[5], ini(out[3]));
+  assert.equal(out[6], 'MA');
 });
