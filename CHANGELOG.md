@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- **Shared CSS:** `--css-dir <dir>` (`cssDir`) writes the stylesheets of the document head to one file named by
+  the hash of their content and links it from the page, so screens of one app share their CSS. The report
+  gives the file as `css`; personal data is checked in the CSS too before anything is written.
+
 ## 1.0.0
 
 AnySnap freezes any web screen into one self-contained HTML file, with fake personal data.

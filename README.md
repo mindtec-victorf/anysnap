@@ -65,6 +65,13 @@ Open a modal first, from a signed-in session:
 anysnap https://app.acme.com/customers --state state.json --click "New customer" --out new-customer.html
 ```
 
+Several screens of one app, sharing one stylesheet (fix the CSS once, every screen follows):
+
+```bash
+anysnap https://app.acme.com/customers --out flow/screens/customers.html --css-dir flow/shared
+anysnap https://app.acme.com/orders --out flow/screens/orders.html --css-dir flow/shared
+```
+
 **From any agent:** tell it to run `anysnap <url> --out <file.html> --json` and read
 [AGENTS.md](AGENTS.md).
 

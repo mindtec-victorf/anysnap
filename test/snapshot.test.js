@@ -213,3 +213,28 @@ test('human output and exit codes for bad usage and failed pages', opts, async (
   assert.equal(JSON.parse(miss.stdout).error, 'click_not_found');
   assert.equal((await cli(['http://127.0.0.1:1/x', '--out', out])).code, 4);
 });
+
+test('--css-dir moves the head CSS into one shared file per content and links it', opts, async () => {
+  const root = path.join(dir, 'flow');
+  const shared = path.join(root, 'shared');
+  const a = await snapshot(`${site.url}/app`, { out: path.join(root, 'screens', 'a.html'), cssDir: shared, seed: 'one', click: ['Open details'] });
+  const b = await snapshot(`${site.url}/app`, { out: path.join(root, 'screens', 'b.html'), cssDir: shared, seed: 'two' });
+  assert.equal(a.css, b.css);
+  assert.deepEqual(fs.readdirSync(shared), [path.basename(a.css)]);
+  assert.match(path.basename(a.css), /^[0-9a-f]{12}\.css$/);
+  assert.match(a.html, new RegExp(`<link rel="stylesheet" href="\.\./shared/${path.basename(a.css)}">`));
+  assert.ok(!/\.hero\{/.test(a.html));
+  const css = fs.readFileSync(a.css, 'utf8');
+  assert.match(css, /\.hero\{background:url\("data:image\/png;base64,/);
+  assert.match(css, /url\("data:font\/woff2;base64,/);
+  assert.match(fs.readFileSync(path.join(root, 'screens', 'a.html'), 'utf8'), /id="modal"/);
+});
+
+test('--css-dir needs --out and the CLI reports the CSS file', opts, async () => {
+  await assert.rejects(snapshot(`${site.url}/app`, { cssDir: path.join(dir, 'x') }), /css-dir needs out/);
+  const out = path.join(dir, 'cli-flow', 'screens', 'c.html');
+  const r = await cli([`${site.url}/app`, '--out', out, '--css-dir', path.join(dir, 'cli-flow', 'shared'), '--json']);
+  assert.equal(r.code, 0, r.stderr);
+  const report = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.ok(fs.existsSync(report.css));
+});

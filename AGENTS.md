@@ -30,6 +30,9 @@ On failure: `{"error":"<code>","message":"..."}` and a non-zero exit code.
 - `--state <storageState.json>` or `--before <test-login-url>` for signed-in pages.
 - `--click "<visible text or css>"` (repeatable) to open a modal, tab or dropdown first;
   `--wait <css>` to wait for content.
+- `--css-dir <dir>` when you freeze several screens of one app: the head CSS goes to `<dir>/<hash>.css`,
+  linked from each page by a relative path, so screens with the same CSS share one file and a CSS fix
+  is made once. Keep the pages and the folder together.
 - `--seed <s>` for the same fakes across runs; `--width <px>` (default 1100).
 
 ## Exit codes
