@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - **Shared CSS:** `--css-dir <dir>` (`cssDir`) writes the stylesheets of the document head to one file named by
   the hash of their content and links it from the page, so screens of one app share their CSS. The report
