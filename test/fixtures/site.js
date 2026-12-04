@@ -39,9 +39,9 @@ const APP = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>C
     <table id="people"><thead><tr><th>Name</th><th>City</th></tr></thead>
       <tbody><tr><td>${PII.names[0]}</td><td>Vitoria</td></tr><tr><td>${PII.names[1]}</td><td>Serra</td></tr></tbody></table>
     <p id="mention">Last edited by ${PII.names[0]}.</p>
-    <form><input id="fname"><input id="fcpf"><input id="pass" type="password"><textarea id="notes"></textarea>
+    <form><input id="fname"><input id="fcpf"><input id="hint" type="email" placeholder="voce@empresa.com"><input id="pass" type="password"><textarea id="notes"></textarea>
       <select id="sel"><option>One</option><option>Two</option></select><input id="agree" type="checkbox"></form>
-    <canvas id="chart" width="200" height="100"></canvas>
+    <canvas id="chart" width="200" height="100"></canvas><canvas id="gl" width="40" height="30"></canvas>
     <x-card id="card"></x-card>
     <button id="open">Open details</button>
     <div class="modal" id="modal"><h2>Details panel</h2><p>Owner phone ${PII.phone}</p></div>
@@ -58,6 +58,7 @@ document.getElementById('pass').value = 'hunter2';
 document.getElementById('notes').value = 'Call ${PII.email}';
 document.getElementById('sel').value = 'Two';
 document.getElementById('agree').checked = true;
+const g = document.getElementById('gl').getContext('webgl'); if (g) { g.clearColor(0, 0.6, 0.2, 1); g.clear(g.COLOR_BUFFER_BIT); }
 const c = document.getElementById('chart').getContext('2d'); c.fillStyle = '#e11d48'; c.fillRect(10, 10, 50, 80); c.fillRect(80, 40, 50, 50);
 customElements.define('x-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>p{color:rgb(1, 2, 3)}</style><p class="inner">Shadow hello ${PII.email}</p>'; } });
 document.getElementById('open').addEventListener('click', () => document.getElementById('modal').classList.add('open'));

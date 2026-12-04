@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Placeholders stay:** the hint text of a field (`placeholder="you@company.com"`) is no longer taken for personal data.
+- **WebGL canvases keep their picture:** a canvas drawn with WebGL is pictured as shown on screen; reading it back
+  from script gave an empty image.
+
 ## 1.1.0
 
 - **Shared CSS:** `--css-dir <dir>` (`cssDir`) writes the stylesheets of the document head to one file named by

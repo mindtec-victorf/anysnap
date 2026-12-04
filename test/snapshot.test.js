@@ -85,6 +85,12 @@ test('turns a canvas into an image and keeps the shadow DOM', opts, async () => 
   const { html } = await app('pii', { seed: 'one' });
   assert.ok(!html.includes('<canvas'));
   assert.match(html, /<img id="chart" src="data:image\/png;base64,[^"]+"[^>]*style="width:200px;height:100px"/);
+  const gl = Buffer.from(html.match(/<img id="gl" src="data:image\/png;base64,([^"]+)"/)[1], 'base64');
+  const at = (b, i) => b.readUInt32BE(i);
+  const idat = [];
+  for (let i = 8; i < gl.length; i += 12 + at(gl, i)) if (gl.toString('latin1', i + 4, i + 8) === 'IDAT') idat.push(gl.subarray(i + 8, i + 8 + at(gl, i)));
+  const [r, g] = require('zlib').inflateSync(Buffer.concat(idat)).subarray(1, 3);
+  assert.ok(g > 100 && r < 50, `a WebGL canvas keeps its pixels: ${[r, g]}`);
   assert.match(html, /<x-card id="card"><template shadowrootmode="open"><style>p \{ color: rgb\(1, 2, 3\); \}<\/style><p class="inner">Shadow hello /);
 });
 
@@ -93,6 +99,7 @@ test('replaces every personal value, with the same fake for the same value', opt
   const all = [PII.email, PII.cpf, PII.cpfBare, PII.cnpj, PII.phone, PII.card, PII.user, PII.inputCpf, ...PII.names];
   for (const v of all) assert.ok(!r.html.includes(v), `left: ${v}`);
   assert.equal(r.html.includes(PII.inputName), true);
+  assert.ok(r.html.includes('placeholder="voce@empresa.com"'), 'a placeholder is a hint, not data');
   const fakeEmail = textOf(r.html, 'contact').match(/\S+@example\.com/)[0];
   assert.ok(r.html.includes(`Shadow hello ${fakeEmail}`));
   assert.ok(r.html.includes(`Call ${fakeEmail}`));
