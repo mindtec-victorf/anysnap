@@ -47,6 +47,7 @@ const APP = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>C
     <div class="modal" id="modal"><h2>Details panel</h2><p>Owner phone ${PII.phone}</p></div>
     ${Array.from({ length: 60 }, (_, i) => `<div class="row">Row ${i + 1}</div>`).join('')}
     <div id="last">End of list</div>
+    <div id="chat" style="position:fixed;bottom:16px;right:16px;width:50px;height:20px">Chat</div>
   </main>
 </div>
 <noscript>Enable JS</noscript>

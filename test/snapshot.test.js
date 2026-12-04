@@ -75,6 +75,13 @@ test('keeps JS-rendered content, the modal opened by --click and form state', op
   assert.ok(!html.includes('hunter2'));
 });
 
+test('a fixed element stays in the first screen', opts, async () => {
+  const { html } = await app('pii', { seed: 'one' });
+  const style = html.match(/<div id="chat" style="([^"]+)"/)[1];
+  assert.match(style, /position: absolute !important/);
+  assert.match(style, /inset: 864px auto auto \d+px !important/);
+});
+
 test('measures the full height of an inner scroll area', opts, async () => {
   const r = await app('pii', { seed: 'one' });
   assert.ok(r.height > 60 * 40, `height ${r.height}`);

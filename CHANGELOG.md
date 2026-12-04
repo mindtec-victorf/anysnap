@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Placeholders stay:** the hint text of a field (`placeholder="you@company.com"`) is no longer taken for personal data.
+- **Fixed elements stay in the first screen:** a fixed bar or button is pinned where it shows in the first viewport,
+  instead of sliding to the bottom of the whole page.
 - **WebGL canvases keep their picture:** a canvas drawn with WebGL is pictured as shown on screen; reading it back
   from script gave an empty image.
 
