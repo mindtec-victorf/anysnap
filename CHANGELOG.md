@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- **Chilean RUT, Argentine CUIT/CUIL, Colombian NIT, Mexican CURP and Italian codice fiscale:** found by their check character and replaced by a valid
-  one of the same shape (`rut`, `cuit`, `nit`, `curp`, `cf` in the report; a CUIT keeps its type prefix and a NIT its first digit). A CURP keeps its sex, state and century mark; a codice
+- **Chilean RUT, Argentine CUIT/CUIL, Colombian NIT, Indian Aadhaar, Mexican CURP and Italian codice fiscale:** found by their check character and replaced by a valid
+  one of the same shape (`rut`, `cuit`, `nit`, `aadhaar`, `curp`, `cf` in the report; a CUIT keeps its type prefix and a NIT its first digit). A CURP keeps its sex, state and century mark; a codice
   fiscale keeps its sex and the letter of its birthplace.
 - **Same-origin iframes:** each iframe of the same origin as the page is frozen like the page (scripts out, personal
   data replaced, styles and images inlined) and kept in its `srcdoc`, frames inside frames included, so it no longer loads the live page. Iframes of
