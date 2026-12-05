@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { fake, fakeDate } = require('../lib/fakes');
-const { validCpf, validCnpj, validIban, luhn, digits, findPii, cpfCheck, cnpjCheck } = require('../lib/detect');
+const { validCpf, validCnpj, validIban, validSsn, validDni, luhn, digits, findPii, cpfCheck, cnpjCheck } = require('../lib/detect');
 
 const shape = (s) => s.replace(/\d/g, '9');
 
@@ -104,5 +104,20 @@ test('IBAN fakes keep the country, the spacing and valid check digits', () => {
     assert.equal(f.slice(0, 2), v.slice(0, 2));
     assert.equal(f.replace(/[A-Z0-9]/g, 'x'), v.replace(/[A-Z0-9]/g, 'x'));
     assert.ok(validIban(f), f);
+  }
+});
+
+test('SSN and DNI fakes keep the shape and stay valid', () => {
+  for (const v of ['123-45-6789', '078-05-1120']) {
+    const f = fake('ssn', v, 'z');
+    assert.equal(shape(f), shape(v));
+    assert.ok(validSsn(f), f);
+    assert.notEqual(f, v);
+  }
+  for (const v of ['12345678Z', 'X1234567L', '12345678-Z']) {
+    const f = fake('dni', v, 'z');
+    assert.equal(f.length, v.length);
+    assert.equal(/^[XYZ]/.test(f) ? f[0] : '', /^[XYZ]/.test(v) ? v[0] : '');
+    assert.ok(validDni(f), f);
   }
 });

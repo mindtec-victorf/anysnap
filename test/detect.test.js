@@ -39,3 +39,8 @@ test('IBANs count only with valid check digits, and are not taken for cards', ()
   assert.deepEqual(findPii('IBAN DE89370400440532013000.').map((h) => h.type), ['iban']);
   assert.deepEqual(findPii('GB00 WEST 1234 5698 7654 32 and SKU AB12 CDEF GHIJ'), []);
 });
+
+test('US SSN (dashed, issued shape) and Spanish DNI/NIE (check letter)', () => {
+  assert.deepEqual(findPii('SSN 123-45-6789, DNI 12345678Z, NIE X1234567L').map((h) => [h.type, h.value]), [['ssn', '123-45-6789'], ['dni', '12345678Z'], ['dni', 'X1234567L']]);
+  assert.deepEqual(findPii('ref 000-12-3456, 666-12-3456, 12345678A, X1234567A'), []);
+});

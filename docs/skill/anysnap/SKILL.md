@@ -22,7 +22,7 @@ anysnap https://app.acme.com/customers --out customers.html --json
 ```
 
 ```json
-{"file":"/abs/customers.html","url":"https://app.acme.com/customers","title":"Customers","width":1100,"height":1480,"bytes":412233,"replaced":{"email":12,"cpf":12,"cnpj":0,"phone":12,"card":0,"iban":0,"name":13,"data":0}}
+{"file":"/abs/customers.html","url":"https://app.acme.com/customers","title":"Customers","width":1100,"height":1480,"bytes":412233,"replaced":{"email":12,"cpf":12,"cnpj":0,"phone":12,"card":0,"iban":0,"ssn":0,"dni":0,"name":13,"data":0}}
 ```
 
 `replaced` counts what was replaced, by type. Real values never appear in the output, the report or
@@ -34,7 +34,7 @@ the logs.
 |--------|---------|
 | `--out <file>` | the HTML file to write (required) |
 | `--width <px>` | viewport width, default 1100; the height grows to show inner scroll areas, up to 12000 px |
-| `--data pii` | default: replace e-mails, CPF, CNPJ, phones, cards, IBANs and person names; keep everything else |
+| `--data pii` | default: replace e-mails, CPF, CNPJ, phones, cards, IBANs, US SSNs, Spanish DNI/NIE and person names; keep everything else |
 | `--data keep` | replace nothing (only for data you may share) |
 | `--data all` | also replace numbers, money, dates, table cells and input values, keeping their shape |
 | `--seed <s>` | same seed, same fakes across runs; random per run when omitted |
@@ -73,7 +73,8 @@ for exit 5.
 
 - **Patterns** in every text, attribute, input value and option, open shadow roots included:
   e-mail, CPF and CNPJ (masked, or bare with valid check digits), phones, card numbers that
-  pass Luhn, and IBANs whose check digits match.
+  pass Luhn, IBANs whose check digits match, US SSNs
+  written with dashes, and Spanish DNI/NIE whose check letter matches.
 - **Names** in table columns whose header is a name (`Name`, `Customer`, `User`, `Contact`, `Nome`,
   `Cliente`…) and in the signed-in user's area: `[data-user]`, `.user-name`, `header [class*=user]`…,
   and the short text beside a sign-out link or button (`logout`, `sign out`, `sair`) or an avatar in a
@@ -81,7 +82,8 @@ for exit 5.
   number of the same format. The same name is then replaced everywhere else on the page, and its
   initials (avatars, badges, `title`, `aria-label`) become the fake name's initials.
 - **Fakes keep the format:** valid CPF and CNPJ in the same mask, the same phone pattern, Luhn-valid
-  cards with the same grouping, IBANs of the same country and spacing, `name.surname@example.com`, Brazilian names of similar length.
+  cards with the same grouping, IBANs of the same country and spacing,
+  SSNs and DNI/NIE of the same shape, `name.surname@example.com`, Brazilian names of similar length.
   The same real value always gets the same fake on the page.
 - **Safety net:** after replacing, the final file is scanned again; if anything personal is left,
   nothing is written and the exit code is 5.
