@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Chilean RUT, Mexican CURP and Italian codice fiscale:** found by their check character and replaced by a valid
+  one of the same shape (`rut`, `curp`, `cf` in the report). A CURP keeps its sex, state and century mark; a codice
+  fiscale keeps its sex and the letter of its birthplace.
 - **Same-origin iframes:** each iframe of the same origin as the page is frozen like the page (scripts out, personal
   data replaced, styles and images inlined) and kept in its `srcdoc`, frames inside frames included, so it no longer loads the live page. Iframes of
   other origins are left as they are.

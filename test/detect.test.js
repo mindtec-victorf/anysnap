@@ -40,6 +40,12 @@ test('IBANs count only with valid check digits, and are not taken for cards', ()
   assert.deepEqual(findPii('GB00 WEST 1234 5698 7654 32 and SKU AB12 CDEF GHIJ'), []);
 });
 
+test('Chilean RUT, Mexican CURP and Italian codice fiscale with a matching check character', () => {
+  const text = 'RUT 12.345.678-5 o 12345678-5, CURP GOMA800101HDFRRN05, CF RSSMRA85T10A562S';
+  assert.deepEqual(findPii(text).map((h) => [h.type, h.value]), [['rut', '12.345.678-5'], ['rut', '12345678-5'], ['curp', 'GOMA800101HDFRRN05'], ['cf', 'RSSMRA85T10A562S']]);
+  assert.deepEqual(findPii('RUT 12.345.678-4, CURP GOMA800101HDFRRN06, CF RSSMRA85T10A562T').map((h) => h.type), []);
+});
+
 test('US SSN (dashed, issued shape) and Spanish DNI/NIE (check letter)', () => {
   assert.deepEqual(findPii('SSN 123-45-6789, DNI 12345678Z, NIE X1234567L').map((h) => [h.type, h.value]), [['ssn', '123-45-6789'], ['dni', '12345678Z'], ['dni', 'X1234567L']]);
   assert.deepEqual(findPii('ref 000-12-3456, 666-12-3456, 12345678A, X1234567A'), []);
