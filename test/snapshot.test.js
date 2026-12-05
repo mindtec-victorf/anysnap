@@ -75,16 +75,30 @@ test('keeps JS-rendered content, the modal opened by --click and form state', op
   assert.ok(!html.includes('hunter2'));
 });
 
+test('a fixed element stays in the first screen', opts, async () => {
+  const { html } = await app('pii', { seed: 'one' });
+  const style = html.match(/<div id="chat" style="([^"]+)"/)[1];
+  assert.match(style, /position: absolute !important/);
+  assert.match(style, /inset: 864px auto auto \d+px !important/);
+});
+
 test('measures the full height of an inner scroll area', opts, async () => {
   const r = await app('pii', { seed: 'one' });
   assert.ok(r.height > 60 * 40, `height ${r.height}`);
   assert.ok(r.height <= 12000);
 });
 
-test('turns a canvas into an image and keeps the shadow DOM', opts, async () => {
+test('turns a canvas into an image and keeps the shadow DOM', opts, async (t) => {
   const { html } = await app('pii', { seed: 'one' });
   assert.ok(!html.includes('<canvas'));
   assert.match(html, /<img id="chart" src="data:image\/png;base64,[^"]+"[^>]*style="width:200px;height:100px"/);
+  const gl = Buffer.from(html.match(/<img id="gl" src="data:image\/png;base64,([^"]+)"/)[1], 'base64');
+  const at = (b, i) => b.readUInt32BE(i);
+  const idat = [];
+  for (let i = 8; i < gl.length; i += 12 + at(gl, i)) if (gl.toString('latin1', i + 4, i + 8) === 'IDAT') idat.push(gl.subarray(i + 8, i + 8 + at(gl, i)));
+  const [r, g] = require('zlib').inflateSync(Buffer.concat(idat)).subarray(1, 3);
+  if (html.includes('id="nogl"')) t.diagnostic('this browser has no WebGL, so the WebGL pixels are not checked');
+  else assert.ok(g > 100 && r < 50, `a WebGL canvas keeps its pixels: ${[r, g]}`);
   assert.match(html, /<x-card id="card"><template shadowrootmode="open"><style>p \{ color: rgb\(1, 2, 3\); \}<\/style><p class="inner">Shadow hello /);
 });
 
@@ -93,6 +107,7 @@ test('replaces every personal value, with the same fake for the same value', opt
   const all = [PII.email, PII.cpf, PII.cpfBare, PII.cnpj, PII.phone, PII.card, PII.user, PII.inputCpf, ...PII.names];
   for (const v of all) assert.ok(!r.html.includes(v), `left: ${v}`);
   assert.equal(r.html.includes(PII.inputName), true);
+  assert.ok(r.html.includes('placeholder="voce@empresa.com"'), 'a placeholder is a hint, not data');
   const fakeEmail = textOf(r.html, 'contact').match(/\S+@example\.com/)[0];
   assert.ok(r.html.includes(`Shadow hello ${fakeEmail}`));
   assert.ok(r.html.includes(`Call ${fakeEmail}`));
@@ -101,7 +116,7 @@ test('replaces every personal value, with the same fake for the same value', opt
   const firstName = r.html.match(/<tbody><tr><td>([^<]+)</)[1];
   assert.equal(textOf(r.html, 'mention'), `Last edited by ${firstName}.`);
   assert.ok(!r.title.includes(PII.user));
-  assert.deepEqual(Object.keys(r.replaced), ['email', 'cpf', 'cnpj', 'phone', 'card', 'name', 'data']);
+  assert.deepEqual(Object.keys(r.replaced), ['email', 'cpf', 'cnpj', 'phone', 'card', 'iban', 'ssn', 'dni', 'nino', 'rut', 'curp', 'cf', 'cuit', 'nit', 'aadhaar', 'postal', 'name', 'data']);
   assert.ok(r.replaced.email >= 3 && r.replaced.cpf >= 3 && r.replaced.name >= 4 && r.replaced.data === 0);
 });
 
@@ -237,4 +252,142 @@ test('--css-dir needs --out and the CLI reports the CSS file', opts, async () =>
   assert.equal(r.code, 0, r.stderr);
   const report = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.ok(fs.existsSync(report.css));
+});
+
+test('a same-origin iframe is frozen into srcdoc with its personal data replaced', opts, async () => {
+  fs.writeFileSync(path.join(dir, 'inner.html'), '<!doctype html><p id="who">Contato: maria.silva@acme.com</p><script>document.body.dataset.ran = "1"</script>');
+  const page = path.join(dir, 'outer.html');
+  fs.writeFileSync(page, '<!doctype html><h1>Outer</h1><iframe id="f" src="inner.html" width="300" height="100"></iframe>');
+  const r = await snapshot(require('url').pathToFileURL(page).href, {});
+  assert.doesNotMatch(r.html, /maria\.silva@acme\.com/);
+  assert.doesNotMatch(r.html, /src="inner\.html"/);
+  assert.doesNotMatch(r.html, /data-anysnap-frame/);
+  assert.match(r.html, /<iframe id="f"[^>]*srcdoc="[^"]*Contato: /);
+  assert.equal(r.replaced.email, 1);
+});
+
+test('a frame inside a same-origin frame is frozen too', opts, async () => {
+  fs.writeFileSync(path.join(dir, 'deep.html'), '<!doctype html><p>Fale com joao.souza@acme.com</p>');
+  fs.writeFileSync(path.join(dir, 'mid.html'), '<!doctype html><p>Meio</p><iframe src="deep.html"></iframe>');
+  const page = path.join(dir, 'top.html');
+  fs.writeFileSync(page, '<!doctype html><iframe src="mid.html"></iframe>');
+  const r = await snapshot(require('url').pathToFileURL(page).href, {});
+  assert.doesNotMatch(r.html, /joao\.souza@acme\.com|deep\.html|mid\.html|data-anysnap-frame/);
+  assert.match(r.html, /Fale com /);
+  assert.equal(r.replaced.email, 1);
+});
+
+test('an SVG sprite icon is drawn in place of its <use>', opts, async () => {
+  const page = path.join(dir, 'sprite.html');
+  fs.writeFileSync(page, '<svg style="display:none"><symbol id="i-dot" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></symbol>'
+    + '<g id="i-sq"><rect width="3" height="3"/></g></svg>'
+    + '<svg id="a" width="20" height="20"><use href="#i-dot" class="ic"/></svg>'
+    + '<svg id="b" width="20" height="20"><use xlink:href="#i-sq" x="2" y="4"/></svg>');
+  const { html } = await snapshot(require('url').pathToFileURL(page).href, {});
+  assert.doesNotMatch(html, /<use/);
+  assert.match(html, /<svg id="a"[^>]*><svg viewBox="0 0 10 10" x="0" y="0" width="100%" height="100%" class="ic"><circle/);
+  assert.match(html, /<svg id="b"[^>]*><g transform="translate\(2 4\)"><g><rect/);
+  assert.equal((html.match(/id="i-sq"/g) || []).length, 1);
+});
+
+test('an icon of an external SVG sprite file is drawn in place, without the scripts of the file', opts, async () => {
+  fs.writeFileSync(path.join(dir, 'icons.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script>'
+    + '<symbol id="i-star" viewBox="0 0 8 8" onload="alert(2)"><path d="M4 0L8 8H0z"/></symbol></svg>');
+  const page = path.join(dir, 'external-sprite.html');
+  fs.writeFileSync(page, '<svg id="s" width="16" height="16"><use href="icons.svg#i-star"/></svg><svg id="m" width="16" height="16"><use href="icons.svg#nope"/></svg>');
+  const { html } = await snapshot(require('url').pathToFileURL(page).href, {});
+  assert.match(html, /<svg id="s"[^>]*><svg viewBox="0 0 8 8"[^>]*><path d="M4 0L8 8H0z"/);
+  assert.doesNotMatch(html, /alert/);
+  assert.doesNotMatch(html, /icons\.svg#i-star/);
+});
+
+test('a huge image is scaled down and re-encoded as WebP', opts, async () => {
+  const zlib = require('zlib');
+  const [w, h] = [2000, 1000];
+  const raw = require('crypto').randomBytes((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) raw[y * (w * 3 + 1)] = 0;
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(Buffer.concat([Buffer.from(type), data])));
+    return Buffer.concat([len, Buffer.from(type), data, crc]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  fs.writeFileSync(path.join(dir, 'big.png'), png);
+  const page = path.join(dir, 'big.html');
+  fs.writeFileSync(page, '<img id="hero" src="big.png" style="width:400px">');
+  const { html } = await snapshot(require('url').pathToFileURL(page).href, { width: 600, maxAssetKb: 20000 });
+  const src = html.match(/<img id="hero" src="([^"]+)"/)[1];
+  assert.match(src, /^data:image\/webp;base64,/);
+  assert.ok(src.length < png.length * 4 / 3, `${src.length} not below ${png.length * 4 / 3}`);
+});
+
+test('a thumbnail keeps only twice the pixels it is shown at', opts, async () => {
+  const zlib = require('zlib');
+  const [w, h] = [600, 600];
+  const raw = require('crypto').randomBytes((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) raw[y * (w * 3 + 1)] = 0;
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(Buffer.concat([Buffer.from(type), data])));
+    return Buffer.concat([len, Buffer.from(type), data, crc]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  fs.writeFileSync(path.join(dir, 'thumb.png'), Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
+  const page = path.join(dir, 'thumb.html');
+  fs.writeFileSync(page, '<img id="t" src="thumb.png" style="width:32px;height:32px">');
+  const { html } = await snapshot(require('url').pathToFileURL(page).href, { maxAssetKb: 20000 });
+  const src = html.match(/<img id="t" src="([^"]+)"/)[1];
+  assert.match(src, /^data:image\/webp;base64,/);
+  assert.ok(src.length < 20000, `${src.length} characters`);
+  assert.doesNotMatch(html, /data-anysnap-box/);
+});
+
+test('--cdp freezes in a tab of a running browser, with its session, and leaves it open', opts, async () => {
+  const { chromium } = require('../lib/runtime').playwright();
+  const port = await new Promise((resolve) => { const s = require('net').createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+  let own;
+  for (const channel of [undefined, 'chrome', 'msedge']) {
+    own = await chromium.launch({ ...(channel ? { channel } : {}), args: [`--remote-debugging-port=${port}`] }).catch(() => null);
+    if (own) break;
+  }
+  try {
+    const peer = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+    const login = await peer.contexts()[0].newPage();
+    await login.goto(`${site.url}/test-login`);
+    await peer.close();
+    const out = path.join(dir, 'cdp.html');
+    const res = await cli([`${site.url}/secure`, '--out', out, '--json'], { ANYSNAP_CDP: `http://127.0.0.1:${port}` });
+    assert.equal(res.code, 0, res.stdout + res.stderr);
+    assert.match(fs.readFileSync(out, 'utf8'), /Signed-in area/);
+    assert.ok(own.isConnected());
+    const page = await own.newPage();
+    await page.close();
+    const gone = await cli([`${site.url}/app`, '--out', out, '--cdp', 'http://127.0.0.1:1', '--json']);
+    assert.equal(gone.code, 3);
+    assert.equal(JSON.parse(gone.stdout).error, 'missing_browser');
+  } finally {
+    await own.close();
+  }
+});
+
+test('--batch freezes many pages in one browser, one line per job in order', opts, async () => {
+  const jobs = path.join(dir, 'jobs.json');
+  const outs = ['b1', 'b2', 'b3'].map((n) => path.join(dir, `${n}.html`));
+  fs.writeFileSync(jobs, JSON.stringify([
+    { url: `${site.url}/app`, out: outs[0], click: ['Open details'] },
+    { url: 'http://127.0.0.1:1/nothing', out: outs[1], timeout: 5000 },
+    { url: `${site.url}/data`, out: outs[2], data: 'all', seed: 's' },
+  ]));
+  const res = await cli(['--batch', jobs]);
+  const lines = res.stdout.trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0].file, path.resolve(outs[0]));
+  assert.equal(lines[1].error, 'page_failed');
+  assert.equal(lines[2].file, path.resolve(outs[2]));
+  assert.equal(res.code, 4);
+  assert.ok(fs.existsSync(outs[0]) && !fs.existsSync(outs[1]) && fs.existsSync(outs[2]));
+  const bad = await cli(['--batch', path.join(dir, 'missing.json')]);
+  assert.equal(bad.code, 2);
+  assert.equal(JSON.parse(bad.stdout).error, 'usage');
 });
