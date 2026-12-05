@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Faster start:** a global Playwright is found in the usual npm folders before asking npm, which saves about 0.8 s on every snapshot.
 - **`--cdp <url>` (or `ANYSNAP_CDP`):** freeze in a new tab of a Chrome or Edge that is already running, with its
   session, so a page someone signed in to by hand (SSO, two-factor) is captured without a storageState file. The tab
   closes and the browser stays open.
