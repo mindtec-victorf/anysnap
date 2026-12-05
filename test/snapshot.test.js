@@ -265,3 +265,24 @@ test('an SVG sprite icon is drawn in place of its <use>', opts, async () => {
   assert.match(html, /<svg id="b"[^>]*><g transform="translate\(2 4\)"><g><rect/);
   assert.equal((html.match(/id="i-sq"/g) || []).length, 1);
 });
+
+test('a huge image is scaled down and re-encoded as WebP', opts, async () => {
+  const zlib = require('zlib');
+  const [w, h] = [2000, 1000];
+  const raw = require('crypto').randomBytes((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) raw[y * (w * 3 + 1)] = 0;
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(Buffer.concat([Buffer.from(type), data])));
+    return Buffer.concat([len, Buffer.from(type), data, crc]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  fs.writeFileSync(path.join(dir, 'big.png'), png);
+  const page = path.join(dir, 'big.html');
+  fs.writeFileSync(page, '<img id="hero" src="big.png" style="width:400px">');
+  const { html } = await snapshot(require('url').pathToFileURL(page).href, { width: 600, maxAssetKb: 20000 });
+  const src = html.match(/<img id="hero" src="([^"]+)"/)[1];
+  assert.match(src, /^data:image\/webp;base64,/);
+  assert.ok(src.length < png.length * 4 / 3, `${src.length} not below ${png.length * 4 / 3}`);
+});

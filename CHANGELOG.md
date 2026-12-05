@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Huge images shrink:** an inlined image over ~300 KB is scaled to at most twice the capture width (1600 px at least)
+  and re-encoded as WebP, kept only when smaller; pages open faster in any renderer.
 - **SVG sprite icons drawn in place:** a `<use href="#icon">` becomes a copy of its symbol, so the icon shows in any
   renderer, not only in browsers that follow the reference.
 - **No browser download:** it runs the Chrome installed on the machine, else Edge, and Playwright's Chromium only when
