@@ -265,6 +265,17 @@ test('a same-origin iframe is frozen into srcdoc with its personal data replaced
   assert.equal(r.replaced.email, 1);
 });
 
+test('a frame inside a same-origin frame is frozen too', opts, async () => {
+  fs.writeFileSync(path.join(dir, 'deep.html'), '<!doctype html><p>Fale com joao.souza@acme.com</p>');
+  fs.writeFileSync(path.join(dir, 'mid.html'), '<!doctype html><p>Meio</p><iframe src="deep.html"></iframe>');
+  const page = path.join(dir, 'top.html');
+  fs.writeFileSync(page, '<!doctype html><iframe src="mid.html"></iframe>');
+  const r = await snapshot(require('url').pathToFileURL(page).href, {});
+  assert.doesNotMatch(r.html, /joao\.souza@acme\.com|deep\.html|mid\.html|data-anysnap-frame/);
+  assert.match(r.html, /Fale com /);
+  assert.equal(r.replaced.email, 1);
+});
+
 test('an SVG sprite icon is drawn in place of its <use>', opts, async () => {
   const page = path.join(dir, 'sprite.html');
   fs.writeFileSync(page, '<svg style="display:none"><symbol id="i-dot" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></symbol>'

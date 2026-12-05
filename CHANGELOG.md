@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Same-origin iframes:** each iframe of the same origin as the page is frozen like the page (scripts out, personal
-  data replaced, styles and images inlined) and kept in its `srcdoc`, so it no longer loads the live page. Iframes of
+  data replaced, styles and images inlined) and kept in its `srcdoc`, frames inside frames included, so it no longer loads the live page. Iframes of
   other origins are left as they are.
 - **IBAN:** account numbers in IBAN format with valid check digits are found and replaced by a valid IBAN of the
   same country and spacing; the report counts them as `iban`.
