@@ -33,3 +33,9 @@ test('name headers', () => {
   for (const h of ['Name', 'Full name', 'nome', 'Cliente', 'Usuário', ' Customer ']) assert.ok(isNameHeader(h), h);
   for (const h of ['City', 'Name of product', 'Amount']) assert.ok(!isNameHeader(h), h);
 });
+
+test('IBANs count only with valid check digits, and are not taken for cards', () => {
+  assert.deepEqual(findPii('Pay to GB82 WEST 1234 5698 7654 32 today').map((h) => [h.type, h.value]), [['iban', 'GB82 WEST 1234 5698 7654 32']]);
+  assert.deepEqual(findPii('IBAN DE89370400440532013000.').map((h) => h.type), ['iban']);
+  assert.deepEqual(findPii('GB00 WEST 1234 5698 7654 32 and SKU AB12 CDEF GHIJ'), []);
+});

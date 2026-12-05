@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { fake, fakeDate } = require('../lib/fakes');
-const { validCpf, validCnpj, luhn, digits, findPii, cpfCheck, cnpjCheck } = require('../lib/detect');
+const { validCpf, validCnpj, validIban, luhn, digits, findPii, cpfCheck, cnpjCheck } = require('../lib/detect');
 
 const shape = (s) => s.replace(/\d/g, '9');
 
@@ -94,5 +94,15 @@ test('fakes are detected with the type of the original', () => {
     const hits = findPii(`x ${fake(type, v, 's')} y`);
     assert.equal(hits.length, 1);
     assert.equal(hits[0].type, type);
+  }
+});
+
+test('IBAN fakes keep the country, the spacing and valid check digits', () => {
+  for (const v of ['GB82 WEST 1234 5698 7654 32', 'DE89370400440532013000', 'PT50 0002 0123 1234 5678 9015 4']) {
+    const f = fake('iban', v, 'z');
+    assert.notEqual(f, v);
+    assert.equal(f.slice(0, 2), v.slice(0, 2));
+    assert.equal(f.replace(/[A-Z0-9]/g, 'x'), v.replace(/[A-Z0-9]/g, 'x'));
+    assert.ok(validIban(f), f);
   }
 });

@@ -46,7 +46,7 @@ docs/media/make/    the script that records the README GIF (npm run media)
 
 ## Help wanted
 
-- More personal-data patterns for other countries (national IDs, postal codes, IBAN).
+- More personal-data patterns for other countries (national IDs, postal codes).
 - Same-origin iframes frozen inline.
 
 Open an issue to claim an item, so work is not duplicated.

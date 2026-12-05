@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **IBAN:** account numbers in IBAN format with valid check digits are found and replaced by a valid IBAN of the
+  same country and spacing; the report counts them as `iban`.
 - **External SVG sprites:** an icon taken from a sprite file (`<use href="icons.svg#star">`) is drawn in place, with
   the scripts of the file left out.
 - **Thumbnails keep only what shows:** an image shown at up to 400 px keeps at most twice that size, and may be fetched
