@@ -30,7 +30,7 @@ with no scripts. Attach it to a bug report, a design review or a test, open it o
 
 - **One file.** Stylesheets, fonts, images, canvas charts and web components are inlined. No
   scripts, no requests, no broken layout.
-- **Fake data, real look.** Valid CPF and CNPJ in the same mask, Luhn-valid cards, IBANs, US SSNs, Spanish DNI/NIE, UK NI numbers, Chilean RUTs, Mexican CURPs and Italian codici fiscali that stay valid, the same phone
+- **Fake data, real look.** Valid CPF and CNPJ in the same mask, Luhn-valid cards, IBANs, US SSNs, Spanish DNI/NIE, UK NI numbers, Chilean RUTs, Argentine CUITs, Mexican CURPs and Italian codici fiscali that stay valid, the same phone
   pattern, names of similar length. The layout does not shift.
 - **Safe by default.** The same value gets the same fake everywhere; the real one is never written,
   logged or reported. If anything personal is left, nothing is written.
@@ -88,7 +88,7 @@ snapshot('http://localhost:3000/orders', { out: 'orders.html', data: 'all', seed
 
 | `--data` | Replaced | Use it for |
 |----------|----------|------------|
-| `pii` (default) | e-mails, CPF, CNPJ, phones, card numbers, IBANs, US SSNs, Spanish DNI/NIE, UK NI numbers, Chilean RUTs, Mexican CURPs, Italian codici fiscali, CEPs, Canadian and UK postal codes, person names in name columns and the signed-in user's area, with their avatar initials | sharing a real screen |
+| `pii` (default) | e-mails, CPF, CNPJ, phones, card numbers, IBANs, US SSNs, Spanish DNI/NIE, UK NI numbers, Chilean RUTs, Argentine CUITs, Mexican CURPs, Italian codici fiscali, CEPs, Canadian and UK postal codes, person names in name columns and the signed-in user's area, with their avatar initials | sharing a real screen |
 | `all` | all of `pii`, plus table cells, input values, and numbers, money and dates in text (headings, labels, buttons and menus stay) | screens whose figures are sensitive too |
 | `keep` | nothing | data you are allowed to share |
 
