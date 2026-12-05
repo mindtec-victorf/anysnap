@@ -17,8 +17,8 @@
   and re-encoded as WebP, kept only when smaller; pages open faster in any renderer.
 - **SVG sprite icons drawn in place:** a `<use href="#icon">` becomes a copy of its symbol, so the icon shows in any
   renderer, not only in browsers that follow the reference.
-- **No browser download:** it runs the Chrome installed on the machine, else Edge, and Playwright's Chromium only when
-  neither exists.
+- **No browser download needed:** without Playwright's Chromium it runs the Chrome installed on the machine, else Edge.
+  Playwright's Chromium stays first when installed, because Chrome without a GPU may draw WebGL blank.
 - **Placeholders stay:** the hint text of a field (`placeholder="you@company.com"`) is no longer taken for personal data.
 - **Fixed elements stay in the first screen:** a fixed bar or button is pinned where it shows in the first viewport,
   instead of sliding to the bottom of the whole page.

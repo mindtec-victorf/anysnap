@@ -96,7 +96,7 @@ Pass `--seed <s>` to get the same fakes on every run.
 
 ## Works on
 
-Windows, WSL, macOS and Linux. Requires Node.js 22.13 or newer and Playwright. It uses the Chrome or Edge installed on the machine, and Playwright's Chromium only when neither exists.
+Windows, WSL, macOS and Linux. Requires Node.js 22.13 or newer and Playwright. It uses Playwright's Chromium when installed, else the Chrome or Edge installed on the machine.
 
 ## Learn more
 
