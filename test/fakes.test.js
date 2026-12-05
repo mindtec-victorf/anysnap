@@ -121,3 +121,13 @@ test('SSN and DNI fakes keep the shape and stay valid', () => {
     assert.ok(validDni(f), f);
   }
 });
+
+test('NINO fakes keep the spacing and the final letter', () => {
+  for (const v of ['JG 12 34 56 C', 'AB123456D']) {
+    const f = fake('nino', v, 'z');
+    assert.equal(f.replace(/[A-Z0-9]/g, 'x'), v.replace(/[A-Z0-9]/g, 'x'));
+    assert.equal(f.slice(-1), v.slice(-1));
+    assert.notEqual(f, v);
+    assert.deepEqual(findPii(f).map((h) => h.type), ['nino']);
+  }
+});

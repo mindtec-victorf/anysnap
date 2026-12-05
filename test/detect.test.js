@@ -44,3 +44,8 @@ test('US SSN (dashed, issued shape) and Spanish DNI/NIE (check letter)', () => {
   assert.deepEqual(findPii('SSN 123-45-6789, DNI 12345678Z, NIE X1234567L').map((h) => [h.type, h.value]), [['ssn', '123-45-6789'], ['dni', '12345678Z'], ['dni', 'X1234567L']]);
   assert.deepEqual(findPii('ref 000-12-3456, 666-12-3456, 12345678A, X1234567A'), []);
 });
+
+test('UK National Insurance numbers, without the prefixes never issued', () => {
+  assert.deepEqual(findPii('NI: JG 12 34 56 C and AB123456D').map((h) => [h.type, h.value]), [['nino', 'JG 12 34 56 C'], ['nino', 'AB123456D']]);
+  assert.deepEqual(findPii('GB123456A, DQ123456A'), []);
+});

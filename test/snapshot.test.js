@@ -116,7 +116,7 @@ test('replaces every personal value, with the same fake for the same value', opt
   const firstName = r.html.match(/<tbody><tr><td>([^<]+)</)[1];
   assert.equal(textOf(r.html, 'mention'), `Last edited by ${firstName}.`);
   assert.ok(!r.title.includes(PII.user));
-  assert.deepEqual(Object.keys(r.replaced), ['email', 'cpf', 'cnpj', 'phone', 'card', 'iban', 'ssn', 'dni', 'name', 'data']);
+  assert.deepEqual(Object.keys(r.replaced), ['email', 'cpf', 'cnpj', 'phone', 'card', 'iban', 'ssn', 'dni', 'nino', 'name', 'data']);
   assert.ok(r.replaced.email >= 3 && r.replaced.cpf >= 3 && r.replaced.name >= 4 && r.replaced.data === 0);
 });
 
