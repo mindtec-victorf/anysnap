@@ -1,13 +1,19 @@
 #!/usr/bin/env node
 'use strict';
 const { parseArgs } = require('util');
-const { snapshot } = require('../lib/snapshot');
+const fs = require('fs');
+const { snapshot, launch } = require('../lib/snapshot');
+const { playwright } = require('../lib/runtime');
 const { EXIT } = require('../lib/errors');
 
 const HELP = `anysnap: freeze any web screen into one self-contained HTML file, with fake personal data.
 
 Usage:
   anysnap <url> --out <file.html> [options]
+  anysnap --batch <jobs.json> [--cdp <url>]
+      jobs.json: [{"url", "out", "width", "data", "seed", "before", "state", "click", "wait",
+      "maxAssetKb", "cssDir"}, ...]; one browser freezes them all, four at a time, and one
+      JSON line per job is printed in order
 
 Options:
   --out <file>          HTML file to write (required)
@@ -42,17 +48,63 @@ function parse(argv) {
     options: {
       out: { type: 'string' }, width: { type: 'string' }, data: { type: 'string' }, seed: { type: 'string' },
       before: { type: 'string', multiple: true }, state: { type: 'string' }, click: { type: 'string', multiple: true },
-      wait: { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, cdp: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      wait: { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
   return {
-    url: positionals[0], json: Boolean(values.json), help: Boolean(values.help) || !positionals.length,
+    url: positionals[0], json: Boolean(values.json), help: Boolean(values.help) || (!positionals.length && !values.batch), batch: values.batch,
     options: {
       out: values.out, width: values.width, data: values.data, seed: values.seed, before: values.before, state: values.state,
       click: values.click, wait: values.wait, maxAssetKb: values['max-asset-kb'], cssDir: values['css-dir'], cdp: values.cdp,
       testForceResidual: process.env.ANYSNAP_TEST_FORCE_RESIDUAL === '1',
     },
   };
+}
+
+/**
+ * Freezes every job of the JSON file `file` (a list of {url, out, ...snapshot options}) in one browser, four at a time, prints
+ * one JSON line per job in the order of the file (the report, or {error, message}) and returns 0 when all succeeded, else the
+ * exit code of the first failure; a file that cannot be read or is not a list returns the usage code.
+ * @param {string} file path of the jobs file
+ * @param {string} [cdp] DevTools endpoint of a running browser to use, as --cdp
+ * @returns {Promise<number>}
+ */
+async function batch(file, cdp) {
+  let jobs;
+  try {
+    jobs = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!Array.isArray(jobs) || !jobs.every((j) => j && typeof j.url === 'string' && typeof j.out === 'string')) throw new Error('jobs must be a list of {url, out, ...}');
+  } catch (e) {
+    process.stdout.write(JSON.stringify({ error: 'usage', message: e.message }) + '\n');
+    return EXIT.USAGE;
+  }
+  let browser;
+  try {
+    browser = await launch(playwright().chromium, cdp || process.env.ANYSNAP_CDP || '');
+  } catch (e) {
+    process.stdout.write(JSON.stringify({ error: e.code || 'error', message: e.message }) + '\n');
+    return e.exit ?? EXIT.ERROR;
+  }
+  const lines = new Array(jobs.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const i = next++;
+      try {
+        const r = await snapshot(jobs[i].url, { ...jobs[i], browser, cdp: '' });
+        lines[i] = { report: { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced } };
+      } catch (e) {
+        lines[i] = { exit: e.exit ?? EXIT.ERROR, report: { error: e.code || 'error', message: e.message, url: jobs[i].url } };
+      }
+    }
+  };
+  try {
+    await Promise.all([0, 1, 2, 3].map(worker));
+  } finally {
+    await browser.close().catch(() => null);
+  }
+  for (const l of lines) process.stdout.write(JSON.stringify(l.report) + '\n');
+  return lines.find((l) => l.exit)?.exit ?? EXIT.OK;
 }
 
 /**
@@ -69,6 +121,7 @@ async function main(argv) {
     return EXIT.USAGE;
   }
   if (args.help) { process.stdout.write(HELP + '\n'); return argv.includes('-h') || argv.includes('--help') ? EXIT.OK : EXIT.USAGE; }
+  if (args.batch) return batch(args.batch, args.options.cdp);
   if (!args.options.out) {
     const msg = '--out is required';
     if (args.json) process.stdout.write(JSON.stringify({ error: 'usage', message: msg }) + '\n'); else process.stderr.write(msg + '\n');

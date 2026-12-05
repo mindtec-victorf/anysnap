@@ -45,6 +45,7 @@ the logs.
 | `--wait <css>` | wait for this selector before freezing |
 | `--max-asset-kb <n>` | assets above this size keep their URL instead of being inlined, default 2048 |
 | `--json` | one JSON line on stdout, success or failure |
+| `--batch <jobs.json>` | instead of a URL: a list of `{url, out, ...options}` frozen in one browser, four at a time, one JSON line per job |
 
 ## Signed-in pages
 

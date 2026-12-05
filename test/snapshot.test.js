@@ -370,3 +370,24 @@ test('--cdp freezes in a tab of a running browser, with its session, and leaves 
     await own.close();
   }
 });
+
+test('--batch freezes many pages in one browser, one line per job in order', opts, async () => {
+  const jobs = path.join(dir, 'jobs.json');
+  const outs = ['b1', 'b2', 'b3'].map((n) => path.join(dir, `${n}.html`));
+  fs.writeFileSync(jobs, JSON.stringify([
+    { url: `${site.url}/app`, out: outs[0], click: ['Open details'] },
+    { url: 'http://127.0.0.1:1/nothing', out: outs[1], timeout: 5000 },
+    { url: `${site.url}/data`, out: outs[2], data: 'all', seed: 's' },
+  ]));
+  const res = await cli(['--batch', jobs]);
+  const lines = res.stdout.trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0].file, path.resolve(outs[0]));
+  assert.equal(lines[1].error, 'page_failed');
+  assert.equal(lines[2].file, path.resolve(outs[2]));
+  assert.equal(res.code, 4);
+  assert.ok(fs.existsSync(outs[0]) && !fs.existsSync(outs[1]) && fs.existsSync(outs[2]));
+  const bad = await cli(['--batch', path.join(dir, 'missing.json')]);
+  assert.equal(bad.code, 2);
+  assert.equal(JSON.parse(bad.stdout).error, 'usage');
+});
