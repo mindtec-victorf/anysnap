@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/mindtec-victorf/anysnap/actions/workflows/ci.yml"><img src="https://github.com/mindtec-victorf/anysnap/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Shield%201.0.0-blue.svg" alt="License: PolyForm Shield 1.0.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="License: AGPL-3.0"></a>
   <br>
   <img src="https://img.shields.io/badge/Windows-supported-0078D6?logo=windows&logoColor=white" alt="Windows">
   <img src="https://img.shields.io/badge/WSL-supported-4E9A06?logo=linux&logoColor=white" alt="WSL">
@@ -105,4 +105,10 @@ Windows, WSL, macOS and Linux. Requires Node.js 22.13 or newer and Playwright wi
 - [CHANGELOG.md](CHANGELOG.md): what is in each release.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to help.
 
-[PolyForm Shield 1.0.0](LICENSE): free to use and change, including at work; selling it or offering a competing product is not allowed.
+## License
+
+The code is licensed under the [AGPL-3.0](LICENSE): anyone may use, study, change and redistribute it.
+
+Anyone who offers the software as a network service, changed or not, must publish the source code of their changes under the AGPL.
+
+A commercial license is available for companies that cannot use the AGPL or want other terms. To ask for one, open an issue in this repository titled "Commercial license".
