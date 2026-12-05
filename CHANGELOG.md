@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **External SVG sprites:** an icon taken from a sprite file (`<use href="icons.svg#star">`) is drawn in place, with
+  the scripts of the file left out.
 - **Thumbnails keep only what shows:** an image shown at up to 400 px keeps at most twice that size, and may be fetched
   up to 20 MiB to be shrunk, so a 32 px avatar no longer carries a 4 MB photo or a link to the original.
 - **Huge images shrink:** an inlined image over ~300 KB is scaled to at most twice the capture width (1600 px at least)

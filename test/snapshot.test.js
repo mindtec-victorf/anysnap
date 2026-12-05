@@ -266,6 +266,17 @@ test('an SVG sprite icon is drawn in place of its <use>', opts, async () => {
   assert.equal((html.match(/id="i-sq"/g) || []).length, 1);
 });
 
+test('an icon of an external SVG sprite file is drawn in place, without the scripts of the file', opts, async () => {
+  fs.writeFileSync(path.join(dir, 'icons.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script>'
+    + '<symbol id="i-star" viewBox="0 0 8 8" onload="alert(2)"><path d="M4 0L8 8H0z"/></symbol></svg>');
+  const page = path.join(dir, 'external-sprite.html');
+  fs.writeFileSync(page, '<svg id="s" width="16" height="16"><use href="icons.svg#i-star"/></svg><svg id="m" width="16" height="16"><use href="icons.svg#nope"/></svg>');
+  const { html } = await snapshot(require('url').pathToFileURL(page).href, {});
+  assert.match(html, /<svg id="s"[^>]*><svg viewBox="0 0 8 8"[^>]*><path d="M4 0L8 8H0z"/);
+  assert.doesNotMatch(html, /alert/);
+  assert.doesNotMatch(html, /icons\.svg#i-star/);
+});
+
 test('a huge image is scaled down and re-encoded as WebP', opts, async () => {
   const zlib = require('zlib');
   const [w, h] = [2000, 1000];
