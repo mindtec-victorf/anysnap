@@ -342,3 +342,31 @@ test('a thumbnail keeps only twice the pixels it is shown at', opts, async () =>
   assert.ok(src.length < 20000, `${src.length} characters`);
   assert.doesNotMatch(html, /data-anysnap-box/);
 });
+
+test('--cdp freezes in a tab of a running browser, with its session, and leaves it open', opts, async () => {
+  const { chromium } = require('../lib/runtime').playwright();
+  const port = await new Promise((resolve) => { const s = require('net').createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+  let own;
+  for (const channel of [undefined, 'chrome', 'msedge']) {
+    own = await chromium.launch({ ...(channel ? { channel } : {}), args: [`--remote-debugging-port=${port}`] }).catch(() => null);
+    if (own) break;
+  }
+  try {
+    const peer = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+    const login = await peer.contexts()[0].newPage();
+    await login.goto(`${site.url}/test-login`);
+    await peer.close();
+    const out = path.join(dir, 'cdp.html');
+    const res = await cli([`${site.url}/secure`, '--out', out, '--json'], { ANYSNAP_CDP: `http://127.0.0.1:${port}` });
+    assert.equal(res.code, 0, res.stdout + res.stderr);
+    assert.match(fs.readFileSync(out, 'utf8'), /Signed-in area/);
+    assert.ok(own.isConnected());
+    const page = await own.newPage();
+    await page.close();
+    const gone = await cli([`${site.url}/app`, '--out', out, '--cdp', 'http://127.0.0.1:1', '--json']);
+    assert.equal(gone.code, 3);
+    assert.equal(JSON.parse(gone.stdout).error, 'missing_browser');
+  } finally {
+    await own.close();
+  }
+});

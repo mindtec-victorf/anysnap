@@ -40,6 +40,7 @@ the logs.
 | `--seed <s>` | same seed, same fakes across runs; random per run when omitted |
 | `--before <url>` | visit first, in the same session, e.g. a test-login route; repeatable |
 | `--state <file>` | Playwright storageState to load, e.g. the session file AnySSO returns |
+| `--cdp <url>` | freeze in a new tab of a running Chrome or Edge (started with `--remote-debugging-port`), signed in wherever it is; default `$ANYSNAP_CDP` |
 | `--click <text or css>` | click before freezing, to open a modal, a tab or a dropdown; repeatable, in order |
 | `--wait <css>` | wait for this selector before freezing |
 | `--max-asset-kb <n>` | assets above this size keep their URL instead of being inlined, default 2048 |
@@ -47,8 +48,8 @@ the logs.
 
 ## Signed-in pages
 
-Pass a session: `--state` with a Playwright storageState file, or `--before` with a URL that signs
-in a test user. With AnySSO:
+Pass a session: `--state` with a Playwright storageState file, `--before` with a URL that signs
+in a test user, or `--cdp` with the DevTools address of a Chrome where someone already signed in. With AnySSO:
 
 ```bash
 STATE=$(anysso login https://app.acme.com/dashboard --json | jq -r .files.state)

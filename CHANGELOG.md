@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`--cdp <url>` (or `ANYSNAP_CDP`):** freeze in a new tab of a Chrome or Edge that is already running, with its
+  session, so a page someone signed in to by hand (SSO, two-factor) is captured without a storageState file. The tab
+  closes and the browser stays open.
 - **Chilean RUT, Argentine CUIT/CUIL, Colombian NIT, Indian Aadhaar, Mexican CURP and Italian codice fiscale:** found by their check character and replaced by a valid
   one of the same shape (`rut`, `cuit`, `nit`, `aadhaar`, `curp`, `cf` in the report; a CUIT keeps its type prefix and a NIT its first digit). A CURP keeps its sex, state and century mark; a codice
   fiscale keeps its sex and the letter of its birthplace.

@@ -20,6 +20,8 @@ Options:
   --click <text|css>    click by visible text or CSS selector before freezing (repeatable, in order)
   --wait <css>          wait for this selector
   --max-asset-kb <n>    assets above this size keep their URL (default 2048)
+  --cdp <url>           freeze in a new tab of a running Chrome/Edge (started with
+                        --remote-debugging-port), signed in wherever it is; default $ANYSNAP_CDP
   --css-dir <dir>       move the head CSS into <dir>/<hash>.css, linked from the page;
                         screens with the same CSS share one file
   --json                print one JSON line
@@ -40,14 +42,14 @@ function parse(argv) {
     options: {
       out: { type: 'string' }, width: { type: 'string' }, data: { type: 'string' }, seed: { type: 'string' },
       before: { type: 'string', multiple: true }, state: { type: 'string' }, click: { type: 'string', multiple: true },
-      wait: { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      wait: { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, cdp: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
   return {
     url: positionals[0], json: Boolean(values.json), help: Boolean(values.help) || !positionals.length,
     options: {
       out: values.out, width: values.width, data: values.data, seed: values.seed, before: values.before, state: values.state,
-      click: values.click, wait: values.wait, maxAssetKb: values['max-asset-kb'], cssDir: values['css-dir'],
+      click: values.click, wait: values.wait, maxAssetKb: values['max-asset-kb'], cssDir: values['css-dir'], cdp: values.cdp,
       testForceResidual: process.env.ANYSNAP_TEST_FORCE_RESIDUAL === '1',
     },
   };

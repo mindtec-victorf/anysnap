@@ -65,6 +65,12 @@ Open a modal first, from a signed-in session:
 anysnap https://app.acme.com/customers --state state.json --click "New customer" --out new-customer.html
 ```
 
+From a Chrome that is already signed in (started with `--remote-debugging-port=9222`), in a new tab of its session:
+
+```bash
+anysnap https://app.acme.com/customers --cdp http://127.0.0.1:9222 --out customers.html
+```
+
 Several screens of one app, sharing one stylesheet (fix the CSS once, every screen follows):
 
 ```bash
