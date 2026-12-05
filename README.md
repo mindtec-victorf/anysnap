@@ -88,7 +88,7 @@ snapshot('http://localhost:3000/orders', { out: 'orders.html', data: 'all', seed
 
 | `--data` | Replaced | Use it for |
 |----------|----------|------------|
-| `pii` (default) | e-mails, CPF, CNPJ, phones, card numbers, IBANs, US SSNs, Spanish DNI/NIE, UK NI numbers, CEPs and Canadian postal codes, person names in name columns and the signed-in user's area, with their avatar initials | sharing a real screen |
+| `pii` (default) | e-mails, CPF, CNPJ, phones, card numbers, IBANs, US SSNs, Spanish DNI/NIE, UK NI numbers, CEPs, Canadian and UK postal codes, person names in name columns and the signed-in user's area, with their avatar initials | sharing a real screen |
 | `all` | all of `pii`, plus table cells, input values, and numbers, money and dates in text (headings, labels, buttons and menus stay) | screens whose figures are sensitive too |
 | `keep` | nothing | data you are allowed to share |
 

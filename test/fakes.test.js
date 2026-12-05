@@ -141,3 +141,12 @@ test('postal code fakes keep the kind, the spacing and the region', () => {
     assert.deepEqual(findPii(f).map((h) => h.type), ['postal']);
   }
 });
+
+test('UK postcode fakes keep the outward part', () => {
+  for (const v of ['SW1A 1AA', 'M1 1AE']) {
+    const f = fake('postal', v, 'z');
+    assert.equal(f.split(' ')[0], v.split(' ')[0]);
+    assert.notEqual(f, v);
+    assert.deepEqual(findPii(f).map((h) => h.type), ['postal']);
+  }
+});

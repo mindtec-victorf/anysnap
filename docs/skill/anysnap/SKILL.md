@@ -76,7 +76,7 @@ for exit 5.
   pass Luhn, IBANs whose check digits match, US SSNs
   written with dashes, and Spanish DNI/NIE whose check letter matches,
   UK National Insurance numbers, and postal codes
-  (Brazilian CEP written 00000-000, Canadian A1A 1A1).
+  (Brazilian CEP written 00000-000, Canadian A1A 1A1, UK SW1A 1AA).
 - **Names** in table columns whose header is a name (`Name`, `Customer`, `User`, `Contact`, `Nome`,
   `Cliente`…) and in the signed-in user's area: `[data-user]`, `.user-name`, `header [class*=user]`…,
   and the short text beside a sign-out link or button (`logout`, `sign out`, `sair`) or an avatar in a

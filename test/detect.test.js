@@ -54,3 +54,8 @@ test('Brazilian CEP with its dash and Canadian postal codes', () => {
   assert.deepEqual(findPii('CEP 29050-545, Toronto M5V 3L9').map((h) => [h.type, h.value]), [['postal', '29050-545'], ['postal', 'M5V 3L9']]);
   assert.deepEqual(findPii('pedido 29050545, versão 12345-678.9, código D5V 3L9'), []);
 });
+
+test('UK postcodes with their space', () => {
+  assert.deepEqual(findPii('London SW1A 1AA, Manchester M1 1AE').map((h) => [h.type, h.value]), [['postal', 'SW1A 1AA'], ['postal', 'M1 1AE']]);
+  assert.deepEqual(findPii('SW1A1AA, model QV1 1AA'), []);
+});

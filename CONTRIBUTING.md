@@ -46,7 +46,7 @@ docs/media/make/    the script that records the README GIF (npm run media)
 
 ## Help wanted
 
-- More personal-data patterns for other countries (national IDs, postal codes beyond CEP and Canada).
+- More personal-data patterns for other countries (national IDs, postal codes beyond CEP, Canada and the UK).
 
 Open an issue to claim an item, so work is not duplicated.
 
