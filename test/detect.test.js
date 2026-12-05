@@ -49,3 +49,8 @@ test('UK National Insurance numbers, without the prefixes never issued', () => {
   assert.deepEqual(findPii('NI: JG 12 34 56 C and AB123456D').map((h) => [h.type, h.value]), [['nino', 'JG 12 34 56 C'], ['nino', 'AB123456D']]);
   assert.deepEqual(findPii('GB123456A, DQ123456A'), []);
 });
+
+test('Brazilian CEP with its dash and Canadian postal codes', () => {
+  assert.deepEqual(findPii('CEP 29050-545, Toronto M5V 3L9').map((h) => [h.type, h.value]), [['postal', '29050-545'], ['postal', 'M5V 3L9']]);
+  assert.deepEqual(findPii('pedido 29050545, versão 12345-678.9, código D5V 3L9'), []);
+});

@@ -7,7 +7,8 @@
   other origins are left as they are.
 - **US SSN and Spanish DNI/NIE:** a dashed SSN of an issued shape and a DNI or NIE whose check letter matches are
   replaced by a valid one of the same shape; the report counts them as `ssn` and `dni`. UK National Insurance numbers
-  are replaced too (`nino`).
+  are replaced too (`nino`), and so are CEPs written 00000-000 and Canadian postal codes (`postal`), which
+  keep their region.
 - **IBAN:** account numbers in IBAN format with valid check digits are found and replaced by a valid IBAN of the
   same country and spacing; the report counts them as `iban`.
 - **External SVG sprites:** an icon taken from a sprite file (`<use href="icons.svg#star">`) is drawn in place, with

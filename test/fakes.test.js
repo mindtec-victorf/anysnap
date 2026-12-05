@@ -131,3 +131,13 @@ test('NINO fakes keep the spacing and the final letter', () => {
     assert.deepEqual(findPii(f).map((h) => h.type), ['nino']);
   }
 });
+
+test('postal code fakes keep the kind, the spacing and the region', () => {
+  for (const v of ['29050-545', 'M5V 3L9']) {
+    const f = fake('postal', v, 'z');
+    assert.equal(f.replace(/[0-9]/g, '9').replace(/[A-Z]/g, 'A'), v.replace(/[0-9]/g, '9').replace(/[A-Z]/g, 'A'));
+    assert.equal(f[0], v[0]);
+    assert.notEqual(f, v);
+    assert.deepEqual(findPii(f).map((h) => h.type), ['postal']);
+  }
+});
