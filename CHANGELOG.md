@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **SVG sprite icons drawn in place:** a `<use href="#icon">` becomes a copy of its symbol, so the icon shows in any
+  renderer, not only in browsers that follow the reference.
 - **No browser download:** it runs the Chrome installed on the machine, else Edge, and Playwright's Chromium only when
   neither exists.
 - **Placeholders stay:** the hint text of a field (`placeholder="you@company.com"`) is no longer taken for personal data.

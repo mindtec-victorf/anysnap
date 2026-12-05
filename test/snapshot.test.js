@@ -252,3 +252,16 @@ test('--css-dir needs --out and the CLI reports the CSS file', opts, async () =>
   const report = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.ok(fs.existsSync(report.css));
 });
+
+test('an SVG sprite icon is drawn in place of its <use>', opts, async () => {
+  const page = path.join(dir, 'sprite.html');
+  fs.writeFileSync(page, '<svg style="display:none"><symbol id="i-dot" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></symbol>'
+    + '<g id="i-sq"><rect width="3" height="3"/></g></svg>'
+    + '<svg id="a" width="20" height="20"><use href="#i-dot" class="ic"/></svg>'
+    + '<svg id="b" width="20" height="20"><use xlink:href="#i-sq" x="2" y="4"/></svg>');
+  const { html } = await snapshot(require('url').pathToFileURL(page).href, {});
+  assert.doesNotMatch(html, /<use/);
+  assert.match(html, /<svg id="a"[^>]*><svg viewBox="0 0 10 10" x="0" y="0" width="100%" height="100%" class="ic"><circle/);
+  assert.match(html, /<svg id="b"[^>]*><g transform="translate\(2 4\)"><g><rect/);
+  assert.equal((html.match(/id="i-sq"/g) || []).length, 1);
+});
