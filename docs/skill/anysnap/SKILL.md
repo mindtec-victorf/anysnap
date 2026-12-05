@@ -22,7 +22,7 @@ anysnap https://app.acme.com/customers --out customers.html --json
 ```
 
 ```json
-{"file":"/abs/customers.html","url":"https://app.acme.com/customers","title":"Customers","width":1100,"height":1480,"bytes":412233,"replaced":{"email":12,"cpf":12,"cnpj":0,"phone":12,"card":0,"iban":0,"ssn":0,"dni":0,"nino":0,"rut":0,"curp":0,"cf":0,"cuit":0,"postal":0,"name":13,"data":0}}
+{"file":"/abs/customers.html","url":"https://app.acme.com/customers","title":"Customers","width":1100,"height":1480,"bytes":412233,"replaced":{"email":12,"cpf":12,"cnpj":0,"phone":12,"card":0,"iban":0,"ssn":0,"dni":0,"nino":0,"rut":0,"curp":0,"cf":0,"cuit":0,"nit":0,"postal":0,"name":13,"data":0}}
 ```
 
 `replaced` counts what was replaced, by type. Real values never appear in the output, the report or
@@ -34,7 +34,7 @@ the logs.
 |--------|---------|
 | `--out <file>` | the HTML file to write (required) |
 | `--width <px>` | viewport width, default 1100; the height grows to show inner scroll areas, up to 12000 px |
-| `--data pii` | default: replace e-mails, CPF, CNPJ, phones, cards, IBANs, US SSNs, Spanish DNI/NIE, UK NI numbers, Chilean RUTs, Argentine CUITs, Mexican CURPs, Italian codici fiscali, postal codes and person names; keep everything else |
+| `--data pii` | default: replace e-mails, CPF, CNPJ, phones, cards, IBANs, US SSNs, Spanish DNI/NIE, UK NI numbers, Chilean RUTs, Argentine CUITs, Colombian NITs, Mexican CURPs, Italian codici fiscali, postal codes and person names; keep everything else |
 | `--data keep` | replace nothing (only for data you may share) |
 | `--data all` | also replace numbers, money, dates, table cells and input values, keeping their shape |
 | `--seed <s>` | same seed, same fakes across runs; random per run when omitted |
@@ -75,7 +75,7 @@ for exit 5.
   e-mail, CPF and CNPJ (masked, or bare with valid check digits), phones, card numbers that
   pass Luhn, IBANs whose check digits match, US SSNs
   written with dashes, and Spanish DNI/NIE whose check letter matches,
-  UK National Insurance numbers, Chilean RUT, Argentine CUIT/CUIL, Mexican CURP and
+  UK National Insurance numbers, Chilean RUT, Argentine CUIT/CUIL, Colombian NIT, Mexican CURP and
   Italian codice fiscale whose check character matches, and postal codes
   (Brazilian CEP written 00000-000, Canadian A1A 1A1, UK SW1A 1AA).
 - **Names** in table columns whose header is a name (`Name`, `Customer`, `User`, `Contact`, `Nome`,

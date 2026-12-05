@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { fake, fakeDate } = require('../lib/fakes');
-const { validCpf, validCnpj, validIban, validSsn, validDni, validCuit, validRut, validCurp, validCf, luhn, digits, findPii, cpfCheck, cnpjCheck } = require('../lib/detect');
+const { validCpf, validCnpj, validIban, validSsn, validDni, validCuit, validNit, validRut, validCurp, validCf, luhn, digits, findPii, cpfCheck, cnpjCheck } = require('../lib/detect');
 
 const shape = (s) => s.replace(/\d/g, '9');
 
@@ -122,7 +122,7 @@ test('SSN and DNI fakes keep the shape and stay valid', () => {
   }
 });
 
-test('RUT, CUIT, CURP and codice fiscale fakes keep the shape and the kept parts, and stay valid', () => {
+test('RUT, CUIT, NIT, CURP and codice fiscale fakes keep the shape and the kept parts, and stay valid', () => {
   for (const v of ['12.345.678-5', '12345678-5', '1.234.567-4']) {
     const f = fake('rut', v, 'z');
     assert.equal(f.replace(/\d/g, '0').slice(0, -1), v.replace(/\d/g, '0').slice(0, -1));
@@ -134,6 +134,9 @@ test('RUT, CUIT, CURP and codice fiscale fakes keep the shape and the kept parts
     assert.equal(f.slice(0, 2), v.slice(0, 2));
     assert.ok(validCuit(f), f);
   }
+  const n = fake('nit', '800.197.268-4', 'z');
+  assert.match(n, /^8\d{2}\.\d{3}\.\d{3}-\d$/);
+  assert.ok(validNit(n), n);
   const c = fake('curp', 'GOMA800101HDFRRN05', 'z');
   assert.ok(validCurp(c), c);
   assert.equal(c.slice(10, 13), 'HDF');
