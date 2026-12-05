@@ -11,8 +11,8 @@ anysnap <url> --out <file.html> --json
 ```
 
 Without a global install: `node bin/anysnap.js <url> --out <file.html> --json` from this repository.
-Requires Node.js 22.13+ and Playwright with Chromium
-(`npm i -g playwright && npx playwright install chromium`).
+Requires Node.js 22.13+ and Playwright (`npm i -g playwright`). It runs the installed Chrome or Edge;
+with neither, `npx playwright install chromium`.
 
 stdout carries exactly one JSON line:
 
@@ -42,7 +42,7 @@ On failure: `{"error":"<code>","message":"..."}` and a non-zero exit code.
 | 0 | written |
 | 1 | unexpected error |
 | 2 | bad usage |
-| 3 | Playwright or Chromium missing |
+| 3 | Playwright missing, or no Chrome, Edge or Chromium |
 | 4 | page failed: navigation, `--click` target not found, `--wait` timeout |
 | 5 | personal data left after replacement; nothing was written |
 

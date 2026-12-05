@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **No browser download:** it runs the Chrome installed on the machine, else Edge, and Playwright's Chromium only when
+  neither exists.
 - **Placeholders stay:** the hint text of a field (`placeholder="you@company.com"`) is no longer taken for personal data.
 - **Fixed elements stay in the first screen:** a fixed bar or button is pinned where it shows in the first viewport,
   instead of sliding to the bottom of the whole page.

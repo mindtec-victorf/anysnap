@@ -62,7 +62,7 @@ anysnap https://app.acme.com/customers --state "$STATE" --out customers.html --j
 | 0 | written | use `file` |
 | 1 | unexpected error | read `message` |
 | 2 | bad usage | fix the arguments |
-| 3 | Playwright or Chromium missing | `npm i -g playwright && npx playwright install chromium` |
+| 3 | Playwright missing, or no Chrome, Edge or Chromium | `npm i -g playwright && npx playwright install chromium` |
 | 4 | the page failed: navigation, `--click` target not found, `--wait` timeout | check the URL, session or selector |
 | 5 | personal data was still found after replacement; **nothing was written** | report it; do not retry with `--data keep` unless the user says the data may be shared |
 
