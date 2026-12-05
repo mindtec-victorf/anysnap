@@ -59,7 +59,7 @@ document.getElementById('pass').value = 'hunter2';
 document.getElementById('notes').value = 'Call ${PII.email}';
 document.getElementById('sel').value = 'Two';
 document.getElementById('agree').checked = true;
-const g = document.getElementById('gl').getContext('webgl'); if (g) { g.clearColor(0, 0.6, 0.2, 1); g.clear(g.COLOR_BUFFER_BIT); }
+const g = document.getElementById('gl').getContext('webgl'); if (g) { g.clearColor(0, 0.6, 0.2, 1); g.clear(g.COLOR_BUFFER_BIT); } else { document.body.insertAdjacentHTML('beforeend', '<p id="nogl">no webgl</p>'); }
 const c = document.getElementById('chart').getContext('2d'); c.fillStyle = '#e11d48'; c.fillRect(10, 10, 50, 80); c.fillRect(80, 40, 50, 50);
 customElements.define('x-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>p{color:rgb(1, 2, 3)}</style><p class="inner">Shadow hello ${PII.email}</p>'; } });
 document.getElementById('open').addEventListener('click', () => document.getElementById('modal').classList.add('open'));
