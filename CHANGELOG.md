@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Same-origin iframes:** each iframe of the same origin as the page is frozen like the page (scripts out, personal
+  data replaced, styles and images inlined) and kept in its `srcdoc`, so it no longer loads the live page. Iframes of
+  other origins are left as they are.
 - **IBAN:** account numbers in IBAN format with valid check digits are found and replaced by a valid IBAN of the
   same country and spacing; the report counts them as `iban`.
 - **External SVG sprites:** an icon taken from a sprite file (`<use href="icons.svg#star">`) is drawn in place, with

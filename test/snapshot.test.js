@@ -253,6 +253,18 @@ test('--css-dir needs --out and the CLI reports the CSS file', opts, async () =>
   assert.ok(fs.existsSync(report.css));
 });
 
+test('a same-origin iframe is frozen into srcdoc with its personal data replaced', opts, async () => {
+  fs.writeFileSync(path.join(dir, 'inner.html'), '<!doctype html><p id="who">Contato: maria.silva@acme.com</p><script>document.body.dataset.ran = "1"</script>');
+  const page = path.join(dir, 'outer.html');
+  fs.writeFileSync(page, '<!doctype html><h1>Outer</h1><iframe id="f" src="inner.html" width="300" height="100"></iframe>');
+  const r = await snapshot(require('url').pathToFileURL(page).href, {});
+  assert.doesNotMatch(r.html, /maria\.silva@acme\.com/);
+  assert.doesNotMatch(r.html, /src="inner\.html"/);
+  assert.doesNotMatch(r.html, /data-anysnap-frame/);
+  assert.match(r.html, /<iframe id="f"[^>]*srcdoc="[^"]*Contato: /);
+  assert.equal(r.replaced.email, 1);
+});
+
 test('an SVG sprite icon is drawn in place of its <use>', opts, async () => {
   const page = path.join(dir, 'sprite.html');
   fs.writeFileSync(page, '<svg style="display:none"><symbol id="i-dot" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></symbol>'
