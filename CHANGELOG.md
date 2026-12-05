@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Thumbnails keep only what shows:** an image shown at up to 400 px keeps at most twice that size, and may be fetched
+  up to 20 MiB to be shrunk, so a 32 px avatar no longer carries a 4 MB photo or a link to the original.
 - **Huge images shrink:** an inlined image over ~300 KB is scaled to at most twice the capture width (1600 px at least)
   and re-encoded as WebP, kept only when smaller; pages open faster in any renderer.
 - **SVG sprite icons drawn in place:** a `<use href="#icon">` becomes a copy of its symbol, so the icon shows in any

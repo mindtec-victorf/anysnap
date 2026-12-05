@@ -286,3 +286,24 @@ test('a huge image is scaled down and re-encoded as WebP', opts, async () => {
   assert.match(src, /^data:image\/webp;base64,/);
   assert.ok(src.length < png.length * 4 / 3, `${src.length} not below ${png.length * 4 / 3}`);
 });
+
+test('a thumbnail keeps only twice the pixels it is shown at', opts, async () => {
+  const zlib = require('zlib');
+  const [w, h] = [600, 600];
+  const raw = require('crypto').randomBytes((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) raw[y * (w * 3 + 1)] = 0;
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(Buffer.concat([Buffer.from(type), data])));
+    return Buffer.concat([len, Buffer.from(type), data, crc]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  fs.writeFileSync(path.join(dir, 'thumb.png'), Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
+  const page = path.join(dir, 'thumb.html');
+  fs.writeFileSync(page, '<img id="t" src="thumb.png" style="width:32px;height:32px">');
+  const { html } = await snapshot(require('url').pathToFileURL(page).href, { maxAssetKb: 20000 });
+  const src = html.match(/<img id="t" src="([^"]+)"/)[1];
+  assert.match(src, /^data:image\/webp;base64,/);
+  assert.ok(src.length < 20000, `${src.length} characters`);
+  assert.doesNotMatch(html, /data-anysnap-box/);
+});
