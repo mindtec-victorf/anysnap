@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased
+
+- **`--batch <jobs.json>`:** freezes a list of pages (`[{url, out, ...options}]`) in one browser, four at a time, with one
+  JSON line per job in order; 4 small pages take 3.1 s instead of 9.5 s one by one. The library's `snapshot` takes a
+  `browser` to work in.
+- **Faster start:** a global Playwright is found in the usual npm folders before asking npm, which saves about 0.8 s on every snapshot.
+- **`--cdp <url>` (or `ANYSNAP_CDP`):** freeze in a new tab of a Chrome or Edge that is already running, with its
+  session, so a page someone signed in to by hand (SSO, two-factor) is captured without a storageState file. The tab
+  closes and the browser stays open.
+- **Chilean RUT, Argentine CUIT/CUIL, Colombian NIT, Indian Aadhaar, Mexican CURP and Italian codice fiscale:** found by their check character and replaced by a valid
+  one of the same shape (`rut`, `cuit`, `nit`, `aadhaar`, `curp`, `cf` in the report; a CUIT keeps its type prefix and a NIT its first digit). A CURP keeps its sex, state and century mark; a codice
+  fiscale keeps its sex and the letter of its birthplace.
+- **Same-origin iframes:** each iframe of the same origin as the page is frozen like the page (scripts out, personal
+  data replaced, styles and images inlined) and kept in its `srcdoc`, frames inside frames included, so it no longer loads the live page. Iframes of
+  other origins are left as they are.
+- **US SSN and Spanish DNI/NIE:** a dashed SSN of an issued shape and a DNI or NIE whose check letter matches are
+  replaced by a valid one of the same shape; the report counts them as `ssn` and `dni`. UK National Insurance numbers
+  are replaced too (`nino`), and so are CEPs written 00000-000 Canadian and UK postal codes (`postal`), which
+  keep their region.
+- **IBAN:** account numbers in IBAN format with valid check digits are found and replaced by a valid IBAN of the
+  same country and spacing; the report counts them as `iban`.
+- **External SVG sprites:** an icon taken from a sprite file (`<use href="icons.svg#star">`) is drawn in place, with
+  the scripts of the file left out.
+- **Thumbnails keep only what shows:** an image shown at up to 400 px keeps at most twice that size, and may be fetched
+  up to 20 MiB to be shrunk, so a 32 px avatar no longer carries a 4 MB photo or a link to the original.
+- **Huge images shrink:** an inlined image over ~300 KB is scaled to at most twice the capture width (1600 px at least)
+  and re-encoded as WebP, kept only when smaller; pages open faster in any renderer.
+- **SVG sprite icons drawn in place:** a `<use href="#icon">` becomes a copy of its symbol, so the icon shows in any
+  renderer, not only in browsers that follow the reference.
+- **No browser download needed:** without Playwright's Chromium it runs the Chrome installed on the machine, else Edge.
+  Playwright's Chromium stays first when installed, because Chrome without a GPU may draw WebGL blank.
+- **Placeholders stay:** the hint text of a field (`placeholder="you@company.com"`) is no longer taken for personal data.
+- **Fixed elements stay in the first screen:** a fixed bar or button is pinned where it shows in the first viewport,
+  instead of sliding to the bottom of the whole page.
+- **WebGL canvases keep their picture:** a canvas drawn with WebGL is pictured as shown on screen; reading it back
+  from script gave an empty image.
+
 ## 1.1.0
 
 - **Shared CSS:** `--css-dir <dir>` (`cssDir`) writes the stylesheets of the document head to one file named by
