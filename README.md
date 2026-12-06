@@ -96,6 +96,16 @@ snapshot('http://localhost:3000/orders', { out: 'orders.html', data: 'all', seed
   .then((r) => console.log(r.file, r.bytes, r.replaced));
 ```
 
+**From a Playwright test:** `freeze(page)` freezes the page the test has open, with its session, open modal and typed
+data, and gives it back as it was (viewport, scroll, styles), so the test goes on.
+
+```js
+const { freeze } = require('anysnap');
+
+await page.getByRole('button', { name: 'Open details' }).click();
+await freeze(page, { out: 'details.html', seed: 'docs' });
+```
+
 ## What gets replaced
 
 | `--data` | Replaced | Use it for |
