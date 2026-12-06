@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const { start, PII } = require('./fixtures/site');
-const { snapshot } = require('../lib/snapshot');
+const { snapshot, freeze, launch } = require('../lib/snapshot');
 const { validCpf, validCnpj } = require('../lib/detect');
 
 const CLI = path.join(__dirname, '../bin/anysnap.js');
@@ -390,4 +390,30 @@ test('--batch freezes many pages in one browser, one line per job in order', opt
   const bad = await cli(['--batch', path.join(dir, 'missing.json')]);
   assert.equal(bad.code, 2);
   assert.equal(JSON.parse(bad.stdout).error, 'usage');
+});
+
+test('freeze(page) freezes an open page as the test left it and gives the page back unchanged', opts, async () => {
+  const browser = await launch(require('../lib/runtime').playwright().chromium);
+  try {
+    const page = await browser.newPage({ viewport: { width: 900, height: 600 } });
+    await page.goto(`${site.url}/app`);
+    await page.click('#open');
+    await page.fill('#notes', 'typed in the test');
+    const chat = await page.evaluate(() => document.getElementById('chat').getAttribute('style'));
+    const r = await freeze(page, { seed: 's' });
+    assert.match(r.html, /class="modal open"/);
+    assert.match(r.html, /typed in the test/);
+    assert.ok(!/<script/i.test(r.html));
+    assert.equal(r.width, 900);
+    assert.ok(r.replaced.email > 0);
+    assert.deepEqual(page.viewportSize(), { width: 900, height: 600 });
+    const after = await page.evaluate(() => ({
+      chat: document.getElementById('chat').getAttribute('style'),
+      marks: Array.from(document.querySelectorAll('*')).some((e) => Array.from(e.attributes).some((a) => a.name.startsWith('data-anysnap-'))),
+      live: '__anysnapLive' in window,
+    }));
+    assert.deepEqual(after, { chat, marks: false, live: false });
+  } finally {
+    await browser.close();
+  }
 });

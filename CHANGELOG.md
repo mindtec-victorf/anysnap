@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`freeze(page)`:** freezes a page that is already open, such as a Playwright test's page with its session, open
+  modal and typed data, with the same replacement as `snapshot`. The page gets back its viewport, scroll position and
+  the styles of the pinned fixed elements, without AnySnap's marks, so the test goes on. Needs a page from `launch()` or
+  `connect()`, not from a persistent context.
 - **`--batch <jobs.json>`:** freezes a list of pages (`[{url, out, ...options}]`) in one browser, four at a time, with one
   JSON line per job in order; 4 small pages take 3.1 s instead of 9.5 s one by one. The library's `snapshot` takes a
   `browser` to work in.
