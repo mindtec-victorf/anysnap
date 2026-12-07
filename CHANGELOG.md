@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **License:** changed from PolyForm Shield 1.0.0 to AGPL-3.0, with a commercial license available.
 - **`freeze(page)`:** freezes a page that is already open, such as a Playwright test's page with its session, open
   modal and typed data, with the same replacement as `snapshot`. The page gets back its viewport, scroll position and
   the styles of the pinned fixed elements, without AnySnap's marks, so the test goes on. Needs a page from `launch()` or
