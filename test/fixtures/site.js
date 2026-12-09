@@ -41,7 +41,7 @@ const APP = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>C
     <p id="mention">Last edited by ${PII.names[0]}.</p>
     <form><input id="fname"><input id="fcpf"><input id="hint" type="email" placeholder="voce@empresa.com"><input id="pass" type="password"><textarea id="notes"></textarea>
       <select id="sel"><option>One</option><option>Two</option></select><input id="agree" type="checkbox"></form>
-    <canvas id="chart" width="200" height="100"></canvas><canvas id="gl" width="40" height="30"></canvas>
+    <canvas id="chart" width="200" height="100"></canvas><canvas id="gl" width="40" height="30"></canvas><canvas id="anim" class="spin" width="32" height="32" style="border:0"></canvas>
     <x-card id="card"></x-card>
     <button id="open">Open details</button>
     <div class="modal" id="modal"><h2>Details panel</h2><p>Owner phone ${PII.phone}</p></div>
@@ -60,6 +60,7 @@ document.getElementById('notes').value = 'Call ${PII.email}';
 document.getElementById('sel').value = 'Two';
 document.getElementById('agree').checked = true;
 const g = document.getElementById('gl').getContext('webgl'); if (g) { g.clearColor(0, 0.3, 0.1, 0.5); g.clear(g.COLOR_BUFFER_BIT); } else { document.body.insertAdjacentHTML('beforeend', '<p id="nogl">no webgl</p>'); }
+const ag = document.getElementById('anim').getContext('2d'); (function tick(t) { ag.fillStyle = 'hsl(' + Math.floor(t / 4) % 360 + ',80%,50%)'; ag.fillRect(0, 0, 32, 32); requestAnimationFrame(tick); })(0);
 const c = document.getElementById('chart').getContext('2d'); c.fillStyle = '#e11d48'; c.fillRect(10, 10, 50, 80); c.fillRect(80, 40, 50, 50);
 customElements.define('x-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>p{color:rgb(1, 2, 3)}</style><p class="inner">Shadow hello ${PII.email}</p>'; } });
 document.getElementById('open').addEventListener('click', () => document.getElementById('modal').classList.add('open'));

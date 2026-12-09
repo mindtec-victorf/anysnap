@@ -102,6 +102,20 @@ test('turns a canvas into an image and keeps the shadow DOM', opts, async (t) =>
   assert.match(html, /<x-card id="card"><template shadowrootmode="open"><style>p \{ color: rgb\(1, 2, 3\); \}<\/style><p class="inner">Shadow hello /);
 });
 
+test('a canvas named with clip becomes a looping video, the others images', opts, async () => {
+  assert.match((await app('pii', { seed: 'one' })).html, /<img id="anim"[^>]*src="data:image\/png;base64,/);
+  const { html } = await app('clip', { seed: 'one', clip: ['#anim'] });
+  const clip = html.match(/<video[^>]*id="anim"[^>]*>/);
+  assert.ok(clip, 'the canvas named with clip is a video');
+  for (const a of ['autoplay', 'loop', 'muted', 'playsinline']) assert.match(clip[0], new RegExp(`\\s${a}[\\s=>]`));
+  assert.match(clip[0], /src="data:video\/webm;base64,[^"]{200,}"/);
+  assert.match(clip[0], /poster="data:image\/png;base64,/);
+  assert.match(clip[0], /class="spin"/);
+  assert.match(clip[0], /width:32px;height:32px/);
+  assert.match(html, /<img id="chart" src="data:image\/png;base64,/);
+  await assert.rejects(snapshot(`${site.url}/app`, { clip: ['#nothing'] }), /no canvas to record for "#nothing"/);
+});
+
 test('replaces every personal value, with the same fake for the same value', opts, async () => {
   const r = await app('pii', { seed: 'one' });
   const all = [PII.email, PII.cpf, PII.cpfBare, PII.cnpj, PII.phone, PII.card, PII.user, PII.inputCpf, ...PII.names];
