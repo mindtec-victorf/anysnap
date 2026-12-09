@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- **WebGL canvases at 2 px per CSS px:** a WebGL canvas is pictured at device pixel ratio 2 (or the page's own when
+  higher), so fine detail such as 1 px dots stays even when the picture is scaled up.
+
 ## 1.2.0
 
 - **WebGL canvases keep their transparency:** a WebGL canvas drawn over a page with a background on `html` or `body`
