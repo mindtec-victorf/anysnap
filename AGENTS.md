@@ -30,8 +30,10 @@ On failure: `{"error":"<code>","message":"..."}` and a non-zero exit code.
 - `--state <storageState.json>` or `--before <test-login-url>` for signed-in pages.
 - `--click "<visible text or css>"` (repeatable) to open a modal, tab or dropdown first;
   `--wait <css>` to wait for content.
-- `--clip <css>` (repeatable) for a canvas that animates (WebGL or 2D): it is recorded for 3 s and kept as a
-  looping muted video in its place; any other canvas is frozen as one picture. Each clip adds 3 s.
+- `--clip <css>` (repeatable) for a canvas that animates (WebGL or 2D): it is recorded and kept as a looping muted
+  video in its place; any other canvas is frozen as one picture. `--clip-seconds <n>` (1 to 30, default 3)
+  sets the length: choose one full cycle of the animation, or long enough that the jump back is not noticed.
+  The freeze takes that much longer.
 - `--css-dir <dir>` when you freeze several screens of one app: the head CSS goes to `<dir>/<hash>.css`,
   linked from each page by a relative path, so screens with the same CSS share one file and a CSS fix
   is made once. Keep the pages and the folder together.

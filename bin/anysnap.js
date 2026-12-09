@@ -11,7 +11,7 @@ const HELP = `anysnap: freeze any web screen into one self-contained HTML file, 
 Usage:
   anysnap <url> --out <file.html> [options]
   anysnap --batch <jobs.json> [--cdp <url>]
-      jobs.json: [{"url", "out", "width", "data", "seed", "before", "state", "click", "clip", "wait",
+      jobs.json: [{"url", "out", "width", "data", "seed", "before", "state", "click", "clip", "clipSeconds", "wait",
       "maxAssetKb", "cssDir"}, ...]; one browser freezes them all, four at a time, and one
       JSON line per job is printed in order
 
@@ -24,7 +24,8 @@ Options:
   --before <url>        visit first in the same session, e.g. a test-login route (repeatable)
   --state <file>        Playwright storageState to load, e.g. a saved session
   --click <text|css>    click by visible text or CSS selector before freezing (repeatable, in order)
-  --clip <css>          record the animated canvases this selector matches as 3 s looping videos (repeatable)
+  --clip <css>          record the animated canvases this selector matches as looping videos (repeatable)
+  --clip-seconds <n>    length of each clip, 1 to 30 seconds (default 3)
   --wait <css>          wait for this selector
   --max-asset-kb <n>    assets above this size keep their URL (default 2048)
   --cdp <url>           freeze in a new tab of a running Chrome/Edge (started with
@@ -48,7 +49,7 @@ function parse(argv) {
     args: argv, allowPositionals: true, strict: true,
     options: {
       out: { type: 'string' }, width: { type: 'string' }, data: { type: 'string' }, seed: { type: 'string' },
-      before: { type: 'string', multiple: true }, state: { type: 'string' }, click: { type: 'string', multiple: true }, clip: { type: 'string', multiple: true },
+      before: { type: 'string', multiple: true }, state: { type: 'string' }, click: { type: 'string', multiple: true }, clip: { type: 'string', multiple: true }, 'clip-seconds': { type: 'string' },
       wait: { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
@@ -56,7 +57,7 @@ function parse(argv) {
     url: positionals[0], json: Boolean(values.json), help: Boolean(values.help) || (!positionals.length && !values.batch), batch: values.batch,
     options: {
       out: values.out, width: values.width, data: values.data, seed: values.seed, before: values.before, state: values.state,
-      click: values.click, clip: values.clip, wait: values.wait, maxAssetKb: values['max-asset-kb'], cssDir: values['css-dir'], cdp: values.cdp,
+      click: values.click, clip: values.clip, clipSeconds: values['clip-seconds'], wait: values.wait, maxAssetKb: values['max-asset-kb'], cssDir: values['css-dir'], cdp: values.cdp,
       testForceResidual: process.env.ANYSNAP_TEST_FORCE_RESIDUAL === '1',
     },
   };

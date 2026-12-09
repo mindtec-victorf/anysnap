@@ -104,7 +104,7 @@ test('turns a canvas into an image and keeps the shadow DOM', opts, async (t) =>
 
 test('a canvas named with clip becomes a looping video, the others images', opts, async () => {
   assert.match((await app('pii', { seed: 'one' })).html, /<img id="anim"[^>]*src="data:image\/png;base64,/);
-  const { html } = await app('clip', { seed: 'one', clip: ['#anim'] });
+  const { html } = await app('clip', { seed: 'one', clip: ['#anim'], clipSeconds: 1 });
   const clip = html.match(/<video[^>]*id="anim"[^>]*>/);
   assert.ok(clip, 'the canvas named with clip is a video');
   for (const a of ['autoplay', 'loop', 'muted', 'playsinline']) assert.match(clip[0], new RegExp(`\\s${a}[\\s=>]`));
@@ -114,6 +114,7 @@ test('a canvas named with clip becomes a looping video, the others images', opts
   assert.match(clip[0], /width:32px;height:32px/);
   assert.match(html, /<img id="chart" src="data:image\/png;base64,/);
   await assert.rejects(snapshot(`${site.url}/app`, { clip: ['#nothing'] }), /no canvas to record for "#nothing"/);
+  for (const clipSeconds of [0, 31, 'x']) await assert.rejects(snapshot(`${site.url}/app`, { clip: ['#anim'], clipSeconds }), /clipSeconds must be a number between 1 and 30/);
 });
 
 test('replaces every personal value, with the same fake for the same value', opts, async () => {
