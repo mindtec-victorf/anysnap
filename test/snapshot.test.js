@@ -249,7 +249,7 @@ test('--css-dir needs --out and the CLI reports the CSS file', opts, async () =>
   await assert.rejects(snapshot(`${site.url}/app`, { cssDir: path.join(dir, 'x') }), /css-dir needs out/);
   const out = path.join(dir, 'cli-flow', 'screens', 'c.html');
   const r = await cli([`${site.url}/app`, '--out', out, '--css-dir', path.join(dir, 'cli-flow', 'shared'), '--json']);
-  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.code, 0, r.stderr + r.stdout);
   const report = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.ok(fs.existsSync(report.css));
 });
