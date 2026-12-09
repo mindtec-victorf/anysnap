@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+
+- **Clip length:** `--clip-seconds <n>` (`clipSeconds`, 1 to 30, default 3) sets how long each `--clip` canvas is
+  recorded, so an animation with a longer cycle loops whole.
+
 ## 1.3.0
 
 - **Animated canvases as looping clips:** `--clip <css>` (`clip`, repeatable) records each canvas it matches, WebGL
