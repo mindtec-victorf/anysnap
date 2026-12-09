@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
+- **WebGL canvases keep their transparency:** a WebGL canvas drawn over a page with a background on `html` or `body`
+  is pictured without that background, so a translucent canvas shows what is behind it instead of white.
 - **License:** changed from PolyForm Shield 1.0.0 to AGPL-3.0, with a commercial license available.
 - **`freeze(page)`:** freezes a page that is already open, such as a Playwright test's page with its session, open
   modal and typed data, with the same replacement as `snapshot`. The page gets back its viewport, scroll position and
