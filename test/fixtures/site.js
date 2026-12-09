@@ -18,7 +18,7 @@ const PII = {
 };
 
 const BASE_CSS = `@font-face{font-family:Demo;src:url(/fonts/demo.woff2) format("woff2"),url(/fonts/demo.ttf) format("truetype")}
-body{font-family:Demo,sans-serif;margin:0}`;
+html{background:#fff}body{font-family:Demo,sans-serif;margin:0;background:#fff}`;
 const MAIN_CSS = `@import url("/css/base.css");
 .hero{background:url(/img/bg.png) repeat;height:40px}
 .shell{display:flex;height:100vh}.side{width:200px}.content{flex:1;overflow-y:auto}
@@ -59,7 +59,7 @@ document.getElementById('pass').value = 'hunter2';
 document.getElementById('notes').value = 'Call ${PII.email}';
 document.getElementById('sel').value = 'Two';
 document.getElementById('agree').checked = true;
-const g = document.getElementById('gl').getContext('webgl'); if (g) { g.clearColor(0, 0.6, 0.2, 1); g.clear(g.COLOR_BUFFER_BIT); } else { document.body.insertAdjacentHTML('beforeend', '<p id="nogl">no webgl</p>'); }
+const g = document.getElementById('gl').getContext('webgl'); if (g) { g.clearColor(0, 0.3, 0.1, 0.5); g.clear(g.COLOR_BUFFER_BIT); } else { document.body.insertAdjacentHTML('beforeend', '<p id="nogl">no webgl</p>'); }
 const c = document.getElementById('chart').getContext('2d'); c.fillStyle = '#e11d48'; c.fillRect(10, 10, 50, 80); c.fillRect(80, 40, 50, 50);
 customElements.define('x-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>p{color:rgb(1, 2, 3)}</style><p class="inner">Shadow hello ${PII.email}</p>'; } });
 document.getElementById('open').addEventListener('click', () => document.getElementById('modal').classList.add('open'));

@@ -46,6 +46,7 @@ test('Chilean RUT, Argentine CUIT, Colombian NIT, Indian Aadhaar, Mexican CURP a
   assert.deepEqual(findPii('CUIT 20-12345678-6 e 20-12345678-5').filter((h) => h.type === 'cuit').map((h) => [h.type, h.value]), [['cuit', '20-12345678-6']]);
   assert.deepEqual(findPii('NIT 800.197.268-4 e 800.197.268-5').filter((h) => h.type === 'nit').map((h) => h.value), ['800.197.268-4']);
   assert.deepEqual(findPii('Aadhaar 2345 6789 0124 e 2345 6789 0125').filter((h) => h.type === 'aadhaar').map((h) => h.value), ['2345 6789 0124']);
+  assert.deepEqual(findPii('Cartão 4854 2878 3613 0270').map((h) => [h.type, h.value]), [['card', '4854 2878 3613 0270']]);
   assert.deepEqual(findPii('RUT 12.345.678-4, CURP GOMA800101HDFRRN06, CF RSSMRA85T10A562T').map((h) => h.type), []);
 });
 

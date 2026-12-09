@@ -96,9 +96,9 @@ test('turns a canvas into an image and keeps the shadow DOM', opts, async (t) =>
   const at = (b, i) => b.readUInt32BE(i);
   const idat = [];
   for (let i = 8; i < gl.length; i += 12 + at(gl, i)) if (gl.toString('latin1', i + 4, i + 8) === 'IDAT') idat.push(gl.subarray(i + 8, i + 8 + at(gl, i)));
-  const [r, g] = require('zlib').inflateSync(Buffer.concat(idat)).subarray(1, 3);
+  const [r, g, , a] = require('zlib').inflateSync(Buffer.concat(idat)).subarray(1, 5);
   if (html.includes('id="nogl"')) t.diagnostic('this browser has no WebGL, so the WebGL pixels are not checked');
-  else assert.ok(g > 100 && r < 50, `a WebGL canvas keeps its pixels: ${[r, g]}`);
+  else assert.ok(g > 100 && r < 50 && a > 100 && a < 160, `a WebGL canvas keeps its pixels and their transparency over a white page: ${[r, g, a]}`);
   assert.match(html, /<x-card id="card"><template shadowrootmode="open"><style>p \{ color: rgb\(1, 2, 3\); \}<\/style><p class="inner">Shadow hello /);
 });
 
@@ -249,7 +249,7 @@ test('--css-dir needs --out and the CLI reports the CSS file', opts, async () =>
   await assert.rejects(snapshot(`${site.url}/app`, { cssDir: path.join(dir, 'x') }), /css-dir needs out/);
   const out = path.join(dir, 'cli-flow', 'screens', 'c.html');
   const r = await cli([`${site.url}/app`, '--out', out, '--css-dir', path.join(dir, 'cli-flow', 'shared'), '--json']);
-  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.code, 0, r.stderr + r.stdout);
   const report = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.ok(fs.existsSync(report.css));
 });
