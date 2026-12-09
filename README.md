@@ -35,7 +35,8 @@ with no scripts. Attach it to a bug report, a design review or a test, open it o
 - **Safe by default.** The same value gets the same fake everywhere; the real one is never written,
   logged or reported. If anything personal is left, nothing is written.
 - **The whole screen.** Inner scroll areas are expanded, modals and dropdowns opened with `--click`,
-  signed-in pages reached with a saved session or a test-login route.
+  signed-in pages reached with a saved session or a test-login route. An animated canvas named with `--clip`
+  is kept as a looping video.
 - **Any agent.** A command that answers in one JSON line, and a library for your own scripts.
 
 ## Install

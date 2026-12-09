@@ -1,6 +1,6 @@
 {
   "name": "anysnap",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Freeze any web screen into one self-contained HTML file, with fake personal data.",
   "license": "AGPL-3.0-only",
   "main": "lib/snapshot.js",

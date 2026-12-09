@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- **Animated canvases as looping clips:** `--clip <css>` (`clip`, repeatable) records each canvas it matches, WebGL
+  or 2D, for 3 s and keeps it in the frozen page as a looping muted video (WebM, transparency kept), with its picture
+  as poster. A selector that matches no canvas fails the freeze. Canvases not named stay one picture.
+
 ## 1.2.0
 
 - **WebGL canvases keep their transparency:** a WebGL canvas drawn over a page with a background on `html` or `body`
