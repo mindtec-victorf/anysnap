@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.2
+
+- **Pages that keep fetching are frozen:** after the load event the network gets up to 5 s to go quiet (250 ms with no
+  request in flight), then the page is frozen as it is. Before, a page that kept polling, or a dev server reloading
+  modules in its frames, failed after the 60 s timeout.
+- **Faster freezes:** the capture waits for the fonts and two painted frames instead of fixed pauses; 20 pages of one
+  app take 7.6 s instead of 11 s, with the same output.
+- **A screen title beside the avatar is not a person:** it is no longer replaced by a fake name.
+
 ## 1.3.1
 
 - **Clip length:** `--clip-seconds <n>` (`clipSeconds`, 1 to 30, default 3) sets how long each `--clip` canvas is
