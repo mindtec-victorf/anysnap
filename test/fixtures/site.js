@@ -119,6 +119,11 @@ function start() {
       res.writeHead(200, { 'content-type': 'text/plain' });
       return res.end('TOPSECRET');
     }
+    if (u.pathname === '/busy') {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      return res.end('<!doctype html><title>Busy</title><h1 id="busy">Skeleton</h1><script>setInterval(() => fetch("/poll?" + Date.now()), 300)</script>');
+    }
+    if (u.pathname === '/poll') { res.writeHead(200, { 'content-type': 'text/plain' }); return setTimeout(() => res.end('ok'), 250); }
     if (u.pathname === '/navbar') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR); }
     if (u.pathname === '/navbar-split') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR_SPLIT); }
     if (u.pathname === '/evil') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(EVIL); }

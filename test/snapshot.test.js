@@ -432,3 +432,10 @@ test('freeze(page) freezes an open page as the test left it and gives the page b
     await browser.close();
   }
 });
+
+test('a page that never stops fetching is frozen after a short wait for a quiet network', opts, async () => {
+  const t = Date.now();
+  const r = await snapshot(`${site.url}/busy`, { out: path.join(dir, 'busy.html'), timeout: 60000 });
+  assert.match(r.html, /Skeleton/);
+  assert.ok(Date.now() - t < 20000, `took ${Date.now() - t} ms`);
+});
