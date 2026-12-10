@@ -445,3 +445,18 @@ test('a page that never stops fetching is frozen after a short wait for a quiet 
   assert.match(r.html, /Skeleton/);
   assert.ok(Date.now() - t < 20000, `took ${Date.now() - t} ms`);
 });
+
+test('a page that paints no frames, like a tab that is not shown, is still frozen', opts, async () => {
+  const browser = await launch(require('../lib/runtime').playwright().chromium);
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${site.url}/busy`);
+    await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div style="height:3000px"></div>'); window.requestAnimationFrame = () => 0; });
+    const t = Date.now();
+    const r = await freeze(page, { seed: 's' });
+    assert.match(r.html, /Skeleton/);
+    assert.ok(Date.now() - t < 15000, `took ${Date.now() - t} ms`);
+  } finally {
+    await browser.close();
+  }
+});
