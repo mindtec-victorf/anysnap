@@ -222,6 +222,12 @@ test('the signed-in user in a user block that is a sibling of the logout tools',
   assert.ok(r.replaced.name >= 1);
 });
 
+test('a screen title beside the avatar is not a person: headings and the current menu item stay', opts, async () => {
+  const r = await snapshot(`${site.url}/phonebar`, { seed: 's' });
+  assert.equal(textOf(r.html, 'title'), 'Deals');
+  assert.equal(textOf(r.html, 'sub'), 'Pipeline');
+});
+
 test('page scripts get no privileged function to fetch internal URLs', opts, async () => {
   const r = await snapshot(`${site.url}/evil`, { data: 'keep' });
   assert.equal(site.server.secretHits || 0, 0);

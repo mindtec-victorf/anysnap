@@ -95,6 +95,12 @@ const NAVBAR_SPLIT = `<!doctype html><html><head><meta charset="utf-8"><title>Po
 <div class="navbar-tools"><div class="holder"><a href="/logout" title="Sair" aria-label="Sair"><i class="icon-exit"></i></a></div><div class="holder"><span id="tag">#Interno#</span></div></div></div></nav>
 <main><h1>Welcome</h1></main></body></html>`;
 
+const PHONEBAR = `<!doctype html><html><head><meta charset="utf-8"><title>Lumen</title></head><body>
+<header class="bar"><button aria-label="Menu">=</button><span id="title" class="bar-title">Deals</span><button class="avatar" id="av">AM</button></header>
+<nav><a href="/deals" aria-current="page">Deals</a><a href="/clients">Clients</a></nav>
+<header class="bar"><h2 id="sub">Pipeline</h2><button class="avatar">AM</button></header>
+<main><p>Open deals</p></main></body></html>`;
+
 const SECURE = `<!doctype html><html><head><meta charset="utf-8"><title>Secure</title></head><body><h1 id="ok">Signed-in area</h1></body></html>`;
 
 /**
@@ -125,6 +131,7 @@ function start() {
     }
     if (u.pathname === '/poll') { res.writeHead(200, { 'content-type': 'text/plain' }); return setTimeout(() => res.end('ok'), 250); }
     if (u.pathname === '/navbar') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR); }
+    if (u.pathname === '/phonebar') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(PHONEBAR); }
     if (u.pathname === '/navbar-split') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR_SPLIT); }
     if (u.pathname === '/evil') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(EVIL); }
     if (u.pathname === '/secure') {
