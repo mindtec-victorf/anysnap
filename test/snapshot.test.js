@@ -18,7 +18,13 @@ const opts = { skip: !havePw && 'Playwright not installed', timeout: 120000 };
 let site;
 const results = {};
 test.before(async () => { site = await start(); });
-test.after(async () => { await site.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+test.after(async () => {
+  const report = (when) => console.log(`open handles ${when}: ${JSON.stringify(process._getActiveHandles().map((h) => [h.constructor.name, h.spawnargs || h.remoteAddress && `${h.remoteAddress}:${h.remotePort}` || h.localPort || '']))} ${process.getActiveResourcesInfo().join(',')}`);
+  setTimeout(() => report('10 s after the last test'), 10000).unref();
+  await site.close();
+  report('after close');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 /**
  * Runs the CLI and collects its exit code and output.
