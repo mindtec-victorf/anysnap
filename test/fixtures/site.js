@@ -104,7 +104,7 @@ const PHONEBAR = `<!doctype html><html><head><meta charset="utf-8"><title>Lumen<
 const SECURE = `<!doctype html><html><head><meta charset="utf-8"><title>Secure</title></head><body><h1 id="ok">Signed-in area</h1></body></html>`;
 
 /**
- * Starts the fixture site on a random local port.
+ * Starts the fixture site on a random local port. `close` stops it and ends every open connection, idle or busy.
  * @returns {Promise<{url: string, close: () => Promise<void>, server: http.Server}>}
  */
 function start() {
@@ -146,7 +146,7 @@ function start() {
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => {
     const url = `http://127.0.0.1:${server.address().port}`;
-    resolve({ url, server, close: () => new Promise((r) => server.close(r)) });
+    resolve({ url, server, close: () => new Promise((r) => { server.close(r); server.closeAllConnections(); }) });
   }));
 }
 
