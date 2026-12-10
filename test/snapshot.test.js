@@ -18,11 +18,6 @@ const opts = { skip: !havePw && 'Playwright not installed', timeout: 120000 };
 let site;
 const results = {};
 test.before(async () => { site = await start(); });
-test.afterEach(async (t) => {
-  await new Promise((r) => setTimeout(r, 1500));
-  const kids = process._getActiveHandles().filter((h) => h.spawnargs).map((h) => `${h.pid}:${h.exitCode}`);
-  if (kids.length) console.log(`browsers alive after "${t.name}": ${kids.join(' ')}`);
-});
 test.after(async () => {
   const report = (when) => console.log(`open handles ${when}: ${JSON.stringify(process._getActiveHandles().map((h) => [h.constructor.name, h.spawnargs || h.remoteAddress && `${h.remoteAddress}:${h.remotePort}` || h.localPort || '']))} ${process.getActiveResourcesInfo().join(',')}`);
   setTimeout(() => report('10 s after the last test'), 10000).unref();
