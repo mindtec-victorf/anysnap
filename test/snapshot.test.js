@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const { start, PII } = require('./fixtures/site');
-const { snapshot, freeze, launch } = require('../lib/snapshot');
+const { snapshot, freeze, launch, close } = require('../lib/snapshot');
 const { validCpf, validCnpj } = require('../lib/detect');
 
 const CLI = path.join(__dirname, '../bin/anysnap.js');
@@ -222,6 +222,12 @@ test('the signed-in user in a user block that is a sibling of the logout tools',
   assert.ok(r.replaced.name >= 1);
 });
 
+test('a screen title beside the avatar is not a person: headings and the current menu item stay', opts, async () => {
+  const r = await snapshot(`${site.url}/phonebar`, { seed: 's' });
+  assert.equal(textOf(r.html, 'title'), 'Deals');
+  assert.equal(textOf(r.html, 'sub'), 'Pipeline');
+});
+
 test('page scripts get no privileged function to fetch internal URLs', opts, async () => {
   const r = await snapshot(`${site.url}/evil`, { data: 'keep' });
   assert.equal(site.server.secretHits || 0, 0);
@@ -429,6 +435,39 @@ test('freeze(page) freezes an open page as the test left it and gives the page b
     }));
     assert.deepEqual(after, { chat, marks: false, live: false });
   } finally {
-    await browser.close();
+    await close(browser);
   }
+});
+
+test('a page that never stops fetching is frozen after a short wait for a quiet network', opts, async () => {
+  const t = Date.now();
+  const r = await snapshot(`${site.url}/busy`, { out: path.join(dir, 'busy.html'), timeout: 60000 });
+  assert.match(r.html, /Skeleton/);
+  assert.ok(Date.now() - t < 20000, `took ${Date.now() - t} ms`);
+});
+
+test('a page that paints no frames, like a tab that is not shown, is still frozen', opts, async () => {
+  const browser = await launch(require('../lib/runtime').playwright().chromium);
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${site.url}/busy`);
+    await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div style="height:3000px"></div>'); window.requestAnimationFrame = () => 0; });
+    const t = Date.now();
+    const r = await freeze(page, { seed: 's' });
+    assert.match(r.html, /Skeleton/);
+    assert.ok(Date.now() - t < 15000, `took ${Date.now() - t} ms`);
+  } finally {
+    await close(browser);
+  }
+});
+
+test('a browser that does not close in time is killed, with a notice', opts, async () => {
+  const browser = await launch(require('../lib/runtime').playwright().chromium);
+  const gone = new Promise((r) => browser.on('disconnected', r));
+  browser.close = () => new Promise(() => {});
+  const t = Date.now();
+  const notice = await close(browser, 1000);
+  assert.ok(Date.now() - t < 5000, `took ${Date.now() - t} ms`);
+  assert.match(notice, /^the browser did not close in 1 s; its process \d+ and child processes were killed$/);
+  await gone;
 });

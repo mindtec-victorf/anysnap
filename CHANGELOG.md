@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.2
+
+- **Pages that keep fetching are frozen:** after the load event the network gets up to 5 s to go quiet (250 ms with no
+  request in flight), then the page is frozen as it is. Before, a page that kept polling, or a dev server reloading
+  modules in its frames, failed after the 60 s timeout.
+- **Faster freezes:** the capture waits for the fonts and two painted frames instead of fixed pauses; 20 pages of one
+  app take 7.6 s instead of 11 s, with the same output.
+- **A screen title beside the avatar is not a person:** it is no longer replaced by a fake name.
+- **A browser that does not close is killed:** the browser AnySnap started gets 10 s to close; then its process and
+  child processes are killed and a line starting with `anysnap: ` on stderr says so. The snapshot result and the
+  `--json` report carry the same notice as `warning`, and the file is still written. Before, Chrome could stay open
+  after a `--clip` recording and keep the command from ending. `close(browser, ms)` does the same for a browser from
+  `launch()`; a browser reached with `--cdp` is only disconnected, never killed.
+
 ## 1.3.1
 
 - **Clip length:** `--clip-seconds <n>` (`clipSeconds`, 1 to 30, default 3) sets how long each `--clip` canvas is

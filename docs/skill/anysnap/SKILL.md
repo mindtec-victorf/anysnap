@@ -26,7 +26,9 @@ anysnap https://app.acme.com/customers --out customers.html --json
 ```
 
 `replaced` counts what was replaced, by type. Real values never appear in the output, the report or
-the logs.
+the logs. When the browser did not close within 10 s, AnySnap kills the one it started (never a `--cdp`
+browser): the report then has a `warning` that says whether it was killed (with `--batch`, only stderr has it), the same line goes
+to stderr, and the file is written.
 
 ## Options
 

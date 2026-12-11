@@ -20,7 +20,8 @@ stdout carries exactly one JSON line:
 {"file":"/abs/page.html","url":"...","title":"...","width":1100,"height":1480,"bytes":412233,"replaced":{"email":3,"cpf":2,"cnpj":0,"phone":1,"card":0,"name":4,"data":0}}
 ```
 
-On failure: `{"error":"<code>","message":"..."}` and a non-zero exit code.
+On failure: `{"error":"<code>","message":"..."}` and a non-zero exit code. A `warning` field means the
+browser did not close in 10 s; it says whether AnySnap killed it. The file is written, and the same notice is on stderr.
 
 ## Options you will need
 
