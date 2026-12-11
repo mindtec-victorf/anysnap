@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const { start, PII } = require('./fixtures/site');
-const { snapshot, freeze, launch } = require('../lib/snapshot');
+const { snapshot, freeze, launch, close } = require('../lib/snapshot');
 const { validCpf, validCnpj } = require('../lib/detect');
 
 const CLI = path.join(__dirname, '../bin/anysnap.js');
@@ -435,7 +435,7 @@ test('freeze(page) freezes an open page as the test left it and gives the page b
     }));
     assert.deepEqual(after, { chat, marks: false, live: false });
   } finally {
-    await browser.close();
+    await close(browser);
   }
 });
 
@@ -457,6 +457,17 @@ test('a page that paints no frames, like a tab that is not shown, is still froze
     assert.match(r.html, /Skeleton/);
     assert.ok(Date.now() - t < 15000, `took ${Date.now() - t} ms`);
   } finally {
-    await browser.close();
+    await close(browser);
   }
+});
+
+test('a browser that does not close in time is killed, with a notice', opts, async () => {
+  const browser = await launch(require('../lib/runtime').playwright().chromium);
+  const gone = new Promise((r) => browser.on('disconnected', r));
+  browser.close = () => new Promise(() => {});
+  const t = Date.now();
+  const notice = await close(browser, 1000);
+  assert.ok(Date.now() - t < 5000, `took ${Date.now() - t} ms`);
+  assert.match(notice, /^the browser did not close in 1 s; its process \d+ and child processes were killed$/);
+  await gone;
 });

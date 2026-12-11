@@ -8,6 +8,11 @@
 - **Faster freezes:** the capture waits for the fonts and two painted frames instead of fixed pauses; 20 pages of one
   app take 7.6 s instead of 11 s, with the same output.
 - **A screen title beside the avatar is not a person:** it is no longer replaced by a fake name.
+- **A browser that does not close is killed:** the browser AnySnap started gets 10 s to close; then its process and
+  child processes are killed and a line starting with `anysnap: ` on stderr says so. The snapshot result and the
+  `--json` report carry the same notice as `warning`, and the file is still written. Before, Chrome could stay open
+  after a `--clip` recording and keep the command from ending. `close(browser, ms)` does the same for a browser from
+  `launch()`; a browser reached with `--cdp` is only disconnected, never killed.
 
 ## 1.3.1
 

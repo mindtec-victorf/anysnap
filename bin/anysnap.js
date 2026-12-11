@@ -2,7 +2,7 @@
 'use strict';
 const { parseArgs } = require('util');
 const fs = require('fs');
-const { snapshot, launch } = require('../lib/snapshot');
+const { snapshot, launch, close } = require('../lib/snapshot');
 const { playwright } = require('../lib/runtime');
 const { EXIT } = require('../lib/errors');
 
@@ -103,7 +103,7 @@ async function batch(file, cdp) {
   try {
     await Promise.all([0, 1, 2, 3].map(worker));
   } finally {
-    await browser.close().catch(() => null);
+    await close(browser);
   }
   for (const l of lines) process.stdout.write(JSON.stringify(l.report) + '\n');
   return lines.find((l) => l.exit)?.exit ?? EXIT.OK;
@@ -131,7 +131,7 @@ async function main(argv) {
   }
   try {
     const r = await snapshot(args.url, args.options);
-    const report = { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced };
+    const report = { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced, warning: r.warning };
     if (args.json) process.stdout.write(JSON.stringify(report) + '\n');
     else {
       const n = Object.entries(r.replaced).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(', ');
