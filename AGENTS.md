@@ -21,7 +21,7 @@ stdout carries exactly one JSON line:
 ```
 
 On failure: `{"error":"<code>","message":"..."}` and a non-zero exit code. A `warning` field means the
-browser did not close in 10 s and AnySnap killed it; the file is written, and the same notice is on stderr.
+browser did not close in 10 s; it says whether AnySnap killed it. The file is written, and the same notice is on stderr.
 
 ## Options you will need
 
