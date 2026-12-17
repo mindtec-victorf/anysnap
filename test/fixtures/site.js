@@ -104,6 +104,23 @@ const PHONEBAR = `<!doctype html><html><head><meta charset="utf-8"><title>Lumen<
 const SECURE = `<!doctype html><html><head><meta charset="utf-8"><title>Secure</title></head><body><h1 id="ok">Signed-in area</h1></body></html>`;
 
 /**
+ * A page with a scrolled inner area, a tall body, an open popover, a closed one, an open details and requests: two
+ * of the same image, one with a query, one to another origin (`localhost` on the same port).
+ * @param {number} port the port of the fixture site
+ * @returns {string}
+ */
+const SCROLL = (port) => `<!doctype html><html><head><meta charset="utf-8"><title>Scroll</title><link rel="stylesheet" href="/css/base.css">
+<style>.box{position:relative;overflow-y:auto}.box div{height:20px}#panel{height:200px;scroll-behavior:smooth}html{scroll-behavior:smooth}#side{height:100px}#tall{height:2000px}</style></head><body>
+<img id="logo" src="/img/logo.svg?v=1" alt=""><img src="/img/logo.svg?v=1" alt=""><img src="http://localhost:${port}/img/bg.png" alt="">
+<div class="box" id="panel">${Array.from({ length: 50 }, (_, i) => `<div${i === 30 ? ' data-snap-anchor' : ''}>Row ${i}</div>`).join('')}</div>
+<div class="box" id="side">${Array.from({ length: 20 }, (_, i) => `<div>Item ${i}</div>`).join('')}</div>
+<div popover id="pop">Menu</div><div popover id="shut">Closed</div>
+<details id="more" open><summary>More</summary>Hidden text</details>
+<div id="tall"></div>
+<script>document.getElementById('pop').showPopover(); document.getElementById('side').scrollTop = 50; fetch('/poll?late=1');</script>
+</body></html>`;
+
+/**
  * Starts the fixture site on a random local port. `close` stops it and ends every open connection, idle or busy.
  * @returns {Promise<{url: string, close: () => Promise<void>, server: http.Server}>}
  */
@@ -133,6 +150,7 @@ function start() {
     if (u.pathname === '/navbar') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR); }
     if (u.pathname === '/phonebar') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(PHONEBAR); }
     if (u.pathname === '/navbar-split') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR_SPLIT); }
+    if (u.pathname === '/scroll') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(SCROLL(server.address().port)); }
     if (u.pathname === '/evil') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(EVIL); }
     if (u.pathname === '/secure') {
       if (!/(^|;\s*)sid=ok/.test(req.headers.cookie || '')) { res.writeHead(401, { 'content-type': 'text/html' }); return res.end('<h1 id="denied">Unauthorized</h1>'); }

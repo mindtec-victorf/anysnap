@@ -12,7 +12,7 @@ Usage:
   anysnap <url> --out <file.html> [options]
   anysnap --batch <jobs.json> [--cdp <url>]
       jobs.json: [{"url", "out", "width", "data", "seed", "before", "state", "click", "clip", "clipSeconds", "wait",
-      "maxAssetKb", "cssDir"}, ...]; one browser freezes them all, four at a time, and one
+      "scroll": {"selector", "to"}, "maxAssetKb", "cssDir"}, ...]; one browser freezes them all, four at a time, and one
       JSON line per job is printed in order
 
 Options:
@@ -27,12 +27,18 @@ Options:
   --clip <css>          record the animated canvases this selector matches as looping videos (repeatable)
   --clip-seconds <n>    length of each clip, 1 to 30 seconds (default 3)
   --wait <css>          wait for this selector
+  --scroll <to>         before freezing, scroll to <to>: px from the top (digits only) or the CSS
+                        selector of the element brought to the top of its scrolling container
+  --scroll-in <css>     the container --scroll scrolls (default: the window for px, the nearest
+                        scrolling ancestor of the element for a selector)
   --max-asset-kb <n>    assets above this size keep their URL (default 2048)
   --cdp <url>           freeze in a new tab of a running Chrome/Edge (started with
                         --remote-debugging-port), signed in wherever it is; default $ANYSNAP_CDP
   --css-dir <dir>       move the head CSS into <dir>/<hash>.css, linked from the page;
                         screens with the same CSS share one file
-  --json                print one JSON line
+  --json                print one JSON line; besides the file it reports "requests" (the URLs of the
+                        page's origin it requested), "scrolled" and "popovers" (elements marked
+                        data-anysnap-scroll and data-anysnap-popover in the HTML)
   -h, --help            show this help
 
 Exit codes:
@@ -50,14 +56,16 @@ function parse(argv) {
     options: {
       out: { type: 'string' }, width: { type: 'string' }, data: { type: 'string' }, seed: { type: 'string' },
       before: { type: 'string', multiple: true }, state: { type: 'string' }, click: { type: 'string', multiple: true }, clip: { type: 'string', multiple: true }, 'clip-seconds': { type: 'string' },
-      wait: { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      wait: { type: 'string' }, scroll: { type: 'string' }, 'scroll-in': { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
+  if (values['scroll-in'] != null && values.scroll == null) throw new Error('--scroll-in needs --scroll');
   return {
     url: positionals[0], json: Boolean(values.json), help: Boolean(values.help) || (!positionals.length && !values.batch), batch: values.batch,
     options: {
       out: values.out, width: values.width, data: values.data, seed: values.seed, before: values.before, state: values.state,
-      click: values.click, clip: values.clip, clipSeconds: values['clip-seconds'], wait: values.wait, maxAssetKb: values['max-asset-kb'], cssDir: values['css-dir'], cdp: values.cdp,
+      click: values.click, clip: values.clip, clipSeconds: values['clip-seconds'], wait: values.wait,
+      scroll: values.scroll == null ? undefined : { selector: values['scroll-in'], to: /^\d+$/.test(values.scroll) ? Number(values.scroll) : values.scroll }, maxAssetKb: values['max-asset-kb'], cssDir: values['css-dir'], cdp: values.cdp,
       testForceResidual: process.env.ANYSNAP_TEST_FORCE_RESIDUAL === '1',
     },
   };
@@ -94,7 +102,7 @@ async function batch(file, cdp) {
       const i = next++;
       try {
         const r = await snapshot(jobs[i].url, { ...jobs[i], browser, cdp: '' });
-        lines[i] = { report: { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced } };
+        lines[i] = { report: { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced, requests: r.requests, scrolled: r.scrolled, popovers: r.popovers } };
       } catch (e) {
         lines[i] = { exit: e.exit ?? EXIT.ERROR, report: { error: e.code || 'error', message: e.message, url: jobs[i].url } };
       }
@@ -131,7 +139,7 @@ async function main(argv) {
   }
   try {
     const r = await snapshot(args.url, args.options);
-    const report = { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced, warning: r.warning };
+    const report = { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced, requests: r.requests, scrolled: r.scrolled, popovers: r.popovers, warning: r.warning };
     if (args.json) process.stdout.write(JSON.stringify(report) + '\n');
     else {
       const n = Object.entries(r.replaced).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(', ');

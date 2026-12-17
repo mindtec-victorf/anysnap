@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0
+
+- **The URLs a page requested:** the `--json` report and each `--batch` line list in `requests` the http(s) URLs of
+  the page's origin that the page requested until the freeze, with their query, each once, in the order first
+  requested; the `--before` pages are left out. A tool can tell which source files a screen loaded.
+- **Scroll and popovers are kept as marks:** before the capture scrolls to the top and grows the viewport, every
+  scrolled element gets `data-anysnap-scroll="<top>,<left>"` (the window's on `<html>`) and every open popover
+  `data-anysnap-popover="open"`. The report counts them in `scrolled` and `popovers`.
+- **Scroll before freezing:** `--scroll <to>` (px, or the CSS selector of the element brought to the top) with
+  `--scroll-in <css>` (the container), or `"scroll": {"selector", "to"}` in a `--batch` job. A selector that matches
+  nothing fails the page (exit 4, `scroll_not_found`).
+
 ## 1.3.2
 
 - **Pages that keep fetching are frozen:** after the load event the network gets up to 5 s to go quiet (250 ms with no

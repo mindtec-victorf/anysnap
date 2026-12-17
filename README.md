@@ -72,6 +72,13 @@ Many screens in one run, one browser, four at a time (one JSON line per job):
 anysnap --batch jobs.json   # [{"url": "https://app.acme.com/a", "out": "a.html"}, ...]
 ```
 
+A screen scrolled inside a panel (the scroll and open popovers are kept as `data-anysnap-scroll` and
+`data-anysnap-popover` marks; `--json` also lists the URLs the page requested):
+
+```bash
+anysnap https://app.acme.com/settings --scroll "[data-snap-anchor]" --scroll-in ".panel" --out settings.html --json
+```
+
 From a Chrome that is already signed in (started with `--remote-debugging-port=9222`), in a new tab of its session:
 
 ```bash
