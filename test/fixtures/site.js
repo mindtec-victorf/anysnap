@@ -110,7 +110,7 @@ const SECURE = `<!doctype html><html><head><meta charset="utf-8"><title>Secure</
  * @returns {string}
  */
 const SCROLL = (port) => `<!doctype html><html><head><meta charset="utf-8"><title>Scroll</title><link rel="stylesheet" href="/css/base.css">
-<style>.box{position:relative;overflow-y:auto}.box div{height:20px}#panel{height:200px}#side{height:100px}#tall{height:2000px}</style></head><body>
+<style>.box{position:relative;overflow-y:auto}.box div{height:20px}#panel{height:200px;scroll-behavior:smooth}html{scroll-behavior:smooth}#side{height:100px}#tall{height:2000px}</style></head><body>
 <img id="logo" src="/img/logo.svg?v=1" alt=""><img src="/img/logo.svg?v=1" alt=""><img src="http://localhost:${port}/img/bg.png" alt="">
 <div class="box" id="panel">${Array.from({ length: 50 }, (_, i) => `<div${i === 30 ? ' data-snap-anchor' : ''}>Row ${i}</div>`).join('')}</div>
 <div class="box" id="side">${Array.from({ length: 20 }, (_, i) => `<div>Item ${i}</div>`).join('')}</div>

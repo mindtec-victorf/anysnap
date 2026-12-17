@@ -465,6 +465,7 @@ test('the scroll of the window and of inner areas is written as data-anysnap-scr
   const missing = await cli([`${site.url}/scroll`, '--out', out, '--scroll', '#nothing', '--json']);
   assert.equal(missing.code, 4);
   assert.equal(JSON.parse(missing.stdout).error, 'scroll_not_found');
+  assert.equal((await cli([`${site.url}/scroll`, '--out', out, '--scroll', 'a[', '--json'])).code, 4);
   await assert.rejects(snapshot(`${site.url}/scroll`, { scroll: { to: -1 } }), /scroll must be/);
 });
 
