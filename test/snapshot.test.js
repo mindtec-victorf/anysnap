@@ -180,7 +180,8 @@ test('a cookie-protected page is reached through --before', opts, async () => {
   const res = await cli([`${site.url}/secure`, '--out', out, '--before', `${site.url}/test-login`, '--json']);
   assert.equal(res.code, 0, res.stdout + res.stderr);
   const report = JSON.parse(res.stdout);
-  assert.deepEqual(Object.keys(report), ['file', 'url', 'title', 'width', 'height', 'bytes', 'replaced']);
+  assert.deepEqual(Object.keys(report), ['file', 'url', 'title', 'width', 'height', 'bytes', 'replaced', 'requests', 'scrolled', 'popovers']);
+  assert.deepEqual(report.requests, [`${site.url}/secure`]);
   assert.equal(report.title, 'Secure');
   assert.equal(res.stderr, '');
   assert.match(fs.readFileSync(out, 'utf8'), /Signed-in area/);
@@ -411,6 +412,68 @@ test('--batch freezes many pages in one browser, one line per job in order', opt
   const bad = await cli(['--batch', path.join(dir, 'missing.json')]);
   assert.equal(bad.code, 2);
   assert.equal(JSON.parse(bad.stdout).error, 'usage');
+});
+
+/**
+ * Reads the value of attribute `name` on the start tag of the element with id `id`, or of `<html>` when `id` is null.
+ * @param {string} html
+ * @param {?string} id
+ * @param {string} name
+ * @returns {string|undefined}
+ */
+const attrOf = (html, id, name) => {
+  const tag = (html.match(id == null ? /<html[^>]*>/ : new RegExp(`<[a-z]+[^>]*\\bid="${id}"[^>]*>`)) || [''])[0];
+  return (tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1];
+};
+
+test('--batch reports the URLs of the page origin each page requested, each once, without the --before pages', opts, async () => {
+  const jobs = path.join(dir, 'req-jobs.json');
+  fs.writeFileSync(jobs, JSON.stringify([
+    { url: `${site.url}/scroll`, out: path.join(dir, 'req1.html'), data: 'keep', before: [`${site.url}/test-login`] },
+    { url: `${site.url}/scroll?again`, out: path.join(dir, 'req2.html'), data: 'keep' },
+  ]));
+  const res = await cli(['--batch', jobs]);
+  assert.equal(res.code, 0, res.stdout);
+  const [a, b] = res.stdout.trim().split('\n').map((l) => JSON.parse(l));
+  for (const [r, doc] of [[a, `${site.url}/scroll`], [b, `${site.url}/scroll?again`]]) {
+    assert.equal(r.requests[0], doc);
+    for (const u of [`${site.url}/css/base.css`, `${site.url}/img/logo.svg?v=1`, `${site.url}/poll?late=1`]) {
+      assert.ok(r.requests.includes(u), `${u} in ${r.requests}`);
+    }
+    assert.equal(new Set(r.requests).size, r.requests.length);
+    assert.ok(r.requests.every((u) => u.startsWith(`${site.url}/`)), String(r.requests));
+    assert.ok(!r.requests.some((u) => u.includes('/test-login')));
+  }
+});
+
+test('the scroll of the window and of inner areas is written as data-anysnap-scroll, and --scroll is applied first', opts, async () => {
+  const r = await snapshot(`${site.url}/scroll`, { data: 'all', seed: 's', scroll: { to: 300 } });
+  assert.equal(attrOf(r.html, null, 'data-anysnap-scroll'), '300,0');
+  assert.equal(attrOf(r.html, 'side', 'data-anysnap-scroll'), '50,0');
+  assert.equal(attrOf(r.html, 'panel', 'data-anysnap-scroll'), undefined);
+  assert.equal(r.scrolled, 2);
+  const out = path.join(dir, 'scroll-in.html');
+  const res = await cli([`${site.url}/scroll`, '--out', out, '--data', 'keep', '--scroll', '[data-snap-anchor]', '--scroll-in', '#panel', '--json']);
+  assert.equal(res.code, 0, res.stdout);
+  const html = fs.readFileSync(out, 'utf8');
+  assert.equal(attrOf(html, 'panel', 'data-anysnap-scroll'), '600,0');
+  assert.equal(attrOf(html, null, 'data-anysnap-scroll'), undefined);
+  assert.equal(JSON.parse(res.stdout).scrolled, 2);
+  const near = await snapshot(`${site.url}/scroll`, { data: 'keep', scroll: { to: '[data-snap-anchor]' } });
+  assert.equal(attrOf(near.html, 'panel', 'data-anysnap-scroll'), '600,0');
+  assert.equal((await cli([`${site.url}/scroll`, '--out', out, '--scroll-in', '#panel'])).code, 2);
+  const missing = await cli([`${site.url}/scroll`, '--out', out, '--scroll', '#nothing', '--json']);
+  assert.equal(missing.code, 4);
+  assert.equal(JSON.parse(missing.stdout).error, 'scroll_not_found');
+  await assert.rejects(snapshot(`${site.url}/scroll`, { scroll: { to: -1 } }), /scroll must be/);
+});
+
+test('an open popover is written as data-anysnap-popover and an open details keeps open', opts, async () => {
+  const r = await snapshot(`${site.url}/scroll`, { data: 'keep' });
+  assert.equal(attrOf(r.html, 'pop', 'data-anysnap-popover'), 'open');
+  assert.equal(attrOf(r.html, 'shut', 'data-anysnap-popover'), undefined);
+  assert.equal(attrOf(r.html, 'more', 'open'), '');
+  assert.equal(r.popovers, 1);
 });
 
 test('freeze(page) freezes an open page as the test left it and gives the page back unchanged', opts, async () => {

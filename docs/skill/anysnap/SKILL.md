@@ -22,8 +22,15 @@ anysnap https://app.acme.com/customers --out customers.html --json
 ```
 
 ```json
-{"file":"/abs/customers.html","url":"https://app.acme.com/customers","title":"Customers","width":1100,"height":1480,"bytes":412233,"replaced":{"email":12,"cpf":12,"cnpj":0,"phone":12,"card":0,"iban":0,"ssn":0,"dni":0,"nino":0,"rut":0,"curp":0,"cf":0,"cuit":0,"nit":0,"aadhaar":0,"postal":0,"name":13,"data":0}}
+{"file":"/abs/customers.html","url":"https://app.acme.com/customers","title":"Customers","width":1100,"height":1480,"bytes":412233,"replaced":{"email":12,"cpf":12,"cnpj":0,"phone":12,"card":0,"iban":0,"ssn":0,"dni":0,"nino":0,"rut":0,"curp":0,"cf":0,"cuit":0,"nit":0,"aadhaar":0,"postal":0,"name":13,"data":0},"requests":["https://app.acme.com/customers","https://app.acme.com/app.css"],"scrolled":1,"popovers":0}
 ```
+
+`requests` lists the http(s) URLs of the page's origin that the page requested between the navigation and
+the freeze (the `--click`, `--wait` and late requests included, the `--before` pages left out), with their query, each
+once, in the order first requested. `scrolled` counts the elements whose scroll the HTML keeps as
+`data-anysnap-scroll="<top>,<left>"` (the window's on `<html>`), and `popovers` the open popovers (`:popover-open`)
+marked `data-anysnap-popover="open"`; an open `<details>` keeps its `open` attribute. The freeze itself shows the
+page from the top with inner areas expanded: a viewer that wants the scroll and popovers back applies these marks.
 
 `replaced` counts what was replaced, by type. Real values never appear in the output, the report or
 the logs. When the browser did not close within 10 s, AnySnap kills the one it started (never a `--cdp`
@@ -45,6 +52,8 @@ to stderr, and the file is written.
 | `--cdp <url>` | freeze in a new tab of a running Chrome or Edge (started with `--remote-debugging-port`), signed in wherever it is; default `$ANYSNAP_CDP` |
 | `--click <text or css>` | click before freezing, to open a modal, a tab or a dropdown; repeatable, in order |
 | `--wait <css>` | wait for this selector before freezing |
+| `--scroll <to>` | scroll before freezing: `<to>` is px from the top (digits only) or the CSS selector of the element brought to the top of its scrolling container |
+| `--scroll-in <css>` | the container `--scroll` scrolls; default the window for px, the nearest scrolling ancestor of the element for a selector |
 | `--max-asset-kb <n>` | assets above this size keep their URL instead of being inlined, default 2048 |
 | `--json` | one JSON line on stdout, success or failure |
 | `--batch <jobs.json>` | instead of a URL: a list of `{url, out, ...options}` frozen in one browser, four at a time, one JSON line per job |
@@ -67,7 +76,7 @@ anysnap https://app.acme.com/customers --state "$STATE" --out customers.html --j
 | 1 | unexpected error | read `message` |
 | 2 | bad usage | fix the arguments |
 | 3 | Playwright missing, or no Chrome, Edge or Chromium | `npm i -g playwright && npx playwright install chromium` |
-| 4 | the page failed: navigation, `--click` target not found, `--wait` timeout | check the URL, session or selector |
+| 4 | the page failed: navigation, `--click` target not found, `--wait` timeout, `--scroll` target not found | check the URL, session or selector |
 | 5 | personal data was still found after replacement; **nothing was written** | report it; do not retry with `--data keep` unless the user says the data may be shared |
 
 On failure with `--json`: `{"error":"<code>","message":"..."}`, plus `"residual":{"<type>":<count>}`

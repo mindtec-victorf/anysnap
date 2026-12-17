@@ -17,8 +17,15 @@ with neither, `npx playwright install chromium`.
 stdout carries exactly one JSON line:
 
 ```json
-{"file":"/abs/page.html","url":"...","title":"...","width":1100,"height":1480,"bytes":412233,"replaced":{"email":3,"cpf":2,"cnpj":0,"phone":1,"card":0,"name":4,"data":0}}
+{"file":"/abs/page.html","url":"...","title":"...","width":1100,"height":1480,"bytes":412233,"replaced":{"email":3,"cpf":2,"cnpj":0,"phone":1,"card":0,"name":4,"data":0},"requests":["..."],"scrolled":1,"popovers":0}
 ```
+
+`requests` lists the http(s) URLs of the page's origin that the page requested between the navigation and
+the freeze (the `--click`, `--wait` and late requests included, the `--before` pages left out), with their query, each
+once, in the order first requested. `scrolled` counts the elements whose scroll the HTML keeps as
+`data-anysnap-scroll="<top>,<left>"` (the window's on `<html>`), and `popovers` the open popovers (`:popover-open`)
+marked `data-anysnap-popover="open"`; an open `<details>` keeps its `open` attribute. The freeze itself shows the
+page from the top with inner areas expanded: a viewer that wants the scroll and popovers back applies these marks.
 
 On failure: `{"error":"<code>","message":"..."}` and a non-zero exit code. A `warning` field means the
 browser did not close in 10 s; it says whether AnySnap killed it. The file is written, and the same notice is on stderr.
@@ -31,6 +38,8 @@ browser did not close in 10 s; it says whether AnySnap killed it. The file is wr
 - `--state <storageState.json>` or `--before <test-login-url>` for signed-in pages.
 - `--click "<visible text or css>"` (repeatable) to open a modal, tab or dropdown first;
   `--wait <css>` to wait for content.
+- `--scroll <to>` (px, or the CSS of the element brought to the top) with `--scroll-in <css>` (the container) to
+  freeze a scrolled screen; in `--batch`, `"scroll": {"selector", "to"}`.
 - `--clip <css>` (repeatable) for a canvas that animates (WebGL or 2D): it is recorded and kept as a looping muted
   video in its place; any other canvas is frozen as one picture. `--clip-seconds <n>` (1 to 30, default 3)
   sets the length: choose one full cycle of the animation, or long enough that the jump back is not noticed.
@@ -48,7 +57,7 @@ browser did not close in 10 s; it says whether AnySnap killed it. The file is wr
 | 1 | unexpected error |
 | 2 | bad usage |
 | 3 | Playwright missing, or no Chrome, Edge or Chromium |
-| 4 | page failed: navigation, `--click` target not found, `--wait` timeout |
+| 4 | page failed: navigation, `--click` or `--scroll` target not found, `--wait` timeout |
 | 5 | personal data left after replacement; nothing was written |
 
 Never print or store real values you saw on the page; the JSON report only has counts. On exit 5,
