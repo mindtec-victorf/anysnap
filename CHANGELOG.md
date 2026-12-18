@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0
 
 - **One file per stylesheet:** with `--css-dir`, each stylesheet of the document head is written to its own
   `<hash>.css` and linked in its place, with its media list, instead of all of them joined in one file. Two
