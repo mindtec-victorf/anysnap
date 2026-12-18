@@ -133,12 +133,34 @@ const SCROLL = (port) => `<!doctype html><html><head><meta charset="utf-8"><titl
 </body></html>`;
 
 /**
+ * A page for --click and --wait steps: #a adds, 300 ms later, #b holding the button #c, which adds #d 300 ms after its
+ * click; three hidden .ghost elements; three .btn-editar buttons that write their index in #out; and with `?late=<ms>`
+ * a button #late added after that many milliseconds, which writes "late clicked" in #out.
+ */
+const STEPS = `<!doctype html><html><head><meta charset="utf-8"><title>Steps</title></head><body>
+<button id="a">Start</button>
+<div class="ghost" hidden>g</div><div class="ghost" hidden>g</div><div class="ghost" hidden>g</div>
+<button class="btn-editar" data-i="0">Edit</button><button class="btn-editar" data-i="1">Edit</button><button class="btn-editar" data-i="2">Edit</button>
+<p id="out">none</p>
+<script>
+const later = (ms, html) => setTimeout(() => document.body.insertAdjacentHTML('beforeend', html), ms);
+document.getElementById('a').onclick = () => later(300, '<div id="b"><button id="c">Go on</button></div>');
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'c') later(300, '<p id="d">Done</p>');
+  if (e.target.matches('.btn-editar')) document.getElementById('out').textContent = 'edited ' + e.target.dataset.i;
+  if (e.target.id === 'late') document.getElementById('out').textContent = 'late clicked';
+});
+const late = Number(new URLSearchParams(location.search).get('late') || 0);
+if (late) later(late, '<button id="late">Late</button>');
+</script></body></html>`;
+
+/**
  * Starts the fixture site on a random local port. `close` stops it and ends every open connection, idle or busy.
  * @returns {Promise<{url: string, close: () => Promise<void>, server: http.Server}>}
  */
 function start() {
   const routes = {
-    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')],
+    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')], '/steps': ['text/html', STEPS],
     '/css/one.css': ['text/css', '.one{color:#111;background:url(/img/bg.png)}'], '/css/two.css': ['text/css', '.two{color:#222}'],
     '/css/main.css': ['text/css', MAIN_CSS], '/css/base.css': ['text/css', BASE_CSS],
     '/img/bg.png': ['image/png', PNG], '/img/logo.svg': ['image/svg+xml', SVG],

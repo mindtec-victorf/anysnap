@@ -36,8 +36,11 @@ browser did not close in 10 s; it says whether AnySnap killed it. The file is wr
   cells and input values; `--data keep` replaces nothing — use it only when the user says the data
   may be shared.
 - `--state <storageState.json>` or `--before <test-login-url>` for signed-in pages.
-- `--click "<visible text or css>"` (repeatable) to open a modal, tab or dropdown first;
-  `--wait <css>` to wait for content.
+- `--click "<visible text or css>"` to open a modal, tab or dropdown first, and `--wait <css>` to wait for
+  content. Both repeat and run in the order given, so `--click A --wait B --click C` clicks C once B shows.
+  Each waits up to `--timeout <ms>` (default 60000, also the page load limit) for a visible match; end it with
+  `>> nth=<n>` to pick the n-th visible match, from 0. A step that fails names its selector and says how many
+  elements matched and how many were visible. In `--batch`, `"steps": [{"click": "..."}, {"wait": "..."}]`.
 - `--scroll <to>` (px, or the CSS of the element brought to the top) with `--scroll-in <css>` (the container) to
   freeze a scrolled screen; in `--batch`, `"scroll": {"selector", "to"}`.
 - `--clip <css>` (repeatable) for a canvas that animates (WebGL or 2D): it is recorded and kept as a looping muted
@@ -60,7 +63,7 @@ browser did not close in 10 s; it says whether AnySnap killed it. The file is wr
 | 1 | unexpected error |
 | 2 | bad usage |
 | 3 | Playwright missing, or no Chrome, Edge or Chromium |
-| 4 | page failed: navigation, `--click` or `--scroll` target not found, `--wait` timeout |
+| 4 | page failed: navigation, a `--click` or `--wait` with no visible match in time, `--scroll` target not found |
 | 5 | personal data left after replacement; nothing was written |
 
 Never print or store real values you saw on the page; the JSON report only has counts. On exit 5,
