@@ -11,7 +11,7 @@ const HELP = `anysnap: freeze any web screen into one self-contained HTML file, 
 Usage:
   anysnap <url> --out <file.html> [options]
   anysnap --batch <jobs.json> [--cdp <url>]
-      jobs.json: [{"url", "out", "width", "data", "seed", "before", "state", "steps": [{"click"} or {"wait"}, ...], "timeout",
+      jobs.json: [{"url", "out", "width", "data", "seed", "before", "state", "steps": [{"click"}, {"wait"}, {"fill": {"selector", "value"}} or {"select": {...}}, ...], "timeout",
       "clip", "clipSeconds", "scroll": {"selector", "to"}, "maxAssetKb", "cssDir", "assetDir"}, ...]; one browser freezes them
       all, four at a time, and one JSON line per job is printed in order. The older "click" (list) and "wait" still work and
       run after "steps", all clicks first
@@ -26,9 +26,12 @@ Options:
   --state <file>        Playwright storageState to load, e.g. a saved session
   --click <text|css>    click by visible text or CSS selector, waiting for it to show (repeatable)
   --wait <css>          wait for a visible element matching this selector (repeatable)
-                        --click and --wait run in the order given; end either with ">> nth=<n>" to
-                        pick the n-th visible match, from 0
-  --timeout <ms>        longest wait for the page to load and for each --click or --wait (default 60000)
+  --fill <css>=<text>   type <text> in the visible field the selector matches, firing input and change (repeatable)
+  --select <css>=<opt>  choose the option of a <select> whose value, or else label, is <opt> (repeatable)
+                        --click, --wait, --fill and --select run in the order given; end the selector with
+                        ">> nth=<n>" to pick the n-th visible match, from 0. The selector ends at the first "="
+                        outside [brackets], so --fill "input[name=cpf]=123" works
+  --timeout <ms>        longest wait for the page to load and for each step (default 60000)
   --clip <css>          record the animated canvases this selector matches as looping videos (repeatable)
   --clip-seconds <n>    length of each clip, 1 to 30 seconds (default 3)
   --scroll <to>         before freezing, scroll to <to>: px from the top (digits only) or the CSS
@@ -49,7 +52,28 @@ Options:
 
 Exit codes:
   0 written   1 error   2 bad usage   3 Playwright or Chromium missing
-  4 page failed (navigation, a --click or --wait not visible in time, --scroll)   5 personal data left, nothing written`;
+  4 page failed (navigation, a step with no visible match in time, --scroll)   5 personal data left, nothing written`;
+
+/**
+ * Splits the value of `--fill` or `--select` into `{selector, value}` at the first "=" outside square brackets and outside
+ * a trailing ">> nth=<n>", so `input[name=cpf]=123` is the selector `input[name=cpf]` and the value `123`.
+ * @param {string} flag `fill` or `select`, for the error message
+ * @param {string} text
+ * @returns {{selector: string, value: string}}
+ */
+function splitAssignment(flag, text) {
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '[') depth++;
+    else if (c === ']') depth = Math.max(0, depth - 1);
+    else if (c === '=' && !depth && !/>>\s*nth$/.test(text.slice(0, i))) {
+      if (i) return { selector: text.slice(0, i), value: text.slice(i + 1) };
+      break;
+    }
+  }
+  throw new Error(`--${flag} needs <selector>=<value>`);
+}
 
 /**
  * Parses the command line into the URL and the library options.
@@ -62,7 +86,7 @@ function parse(argv) {
     options: {
       out: { type: 'string' }, width: { type: 'string' }, data: { type: 'string' }, seed: { type: 'string' },
       before: { type: 'string', multiple: true }, state: { type: 'string' }, click: { type: 'string', multiple: true }, clip: { type: 'string', multiple: true }, 'clip-seconds': { type: 'string' },
-      wait: { type: 'string', multiple: true }, timeout: { type: 'string' }, scroll: { type: 'string' }, 'scroll-in': { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, 'asset-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      wait: { type: 'string', multiple: true }, fill: { type: 'string', multiple: true }, select: { type: 'string', multiple: true }, timeout: { type: 'string' }, scroll: { type: 'string' }, 'scroll-in': { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, 'asset-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
   if (values['scroll-in'] != null && values.scroll == null) throw new Error('--scroll-in needs --scroll');
@@ -70,7 +94,7 @@ function parse(argv) {
     url: positionals[0], json: Boolean(values.json), help: Boolean(values.help) || (!positionals.length && !values.batch), batch: values.batch,
     options: {
       out: values.out, width: values.width, data: values.data, seed: values.seed, before: values.before, state: values.state,
-      steps: tokens.filter((t) => t.kind === 'option' && (t.name === 'click' || t.name === 'wait')).map((t) => ({ [t.name]: t.value })),
+      steps: tokens.filter((t) => t.kind === 'option' && ['click', 'wait', 'fill', 'select'].includes(t.name)).map((t) => (t.name === 'fill' || t.name === 'select' ? { [t.name]: splitAssignment(t.name, t.value) } : { [t.name]: t.value })),
       timeout: values.timeout, clip: values.clip, clipSeconds: values['clip-seconds'],
       scroll: values.scroll == null ? undefined : { selector: values['scroll-in'], to: /^\d+$/.test(values.scroll) ? Number(values.scroll) : values.scroll }, maxAssetKb: values['max-asset-kb'], cssDir: values['css-dir'], assetDir: values['asset-dir'], cdp: values.cdp,
       testForceResidual: process.env.ANYSNAP_TEST_FORCE_RESIDUAL === '1',

@@ -155,12 +155,31 @@ if (late) later(late, '<button id="late">Late</button>');
 </script></body></html>`;
 
 /**
+ * A form for --fill and --select steps: #portabilidade shows "Portability warning" in #aviso on `change` when it is Sim;
+ * #cpf (name=cpf) and #cpf2 (name=cpf2, the decoy) report on `change` in #ev; Salvar writes "CPF invalid" in #msg unless
+ * #cpf holds 3 digits or more.
+ */
+const FORM = `<!doctype html><html><head><meta charset="utf-8"><title>Form</title></head><body>
+<form onsubmit="return false">
+<input id="cpf2" name="cpf2"><input id="cpf" name="cpf">
+<select id="portabilidade"><option value="">Choose</option><option value="S">Sim</option><option value="N">Nao</option></select>
+<button id="save">Salvar</button></form>
+<p id="aviso"></p><p id="msg"></p><p id="ev"></p>
+<script>
+const $ = (i) => document.getElementById(i);
+$('portabilidade').addEventListener('change', (e) => { $('aviso').textContent = e.target.selectedOptions[0].text === 'Sim' ? 'Portability warning' : ''; });
+$('cpf').addEventListener('input', () => { $('ev').textContent += 'input;'; });
+$('cpf').addEventListener('change', () => { $('ev').textContent += 'change;'; });
+$('save').onclick = () => { $('msg').textContent = $('cpf').value.length >= 11 ? 'ok' : 'CPF invalid'; };
+</script></body></html>`;
+
+/**
  * Starts the fixture site on a random local port. `close` stops it and ends every open connection, idle or busy.
  * @returns {Promise<{url: string, close: () => Promise<void>, server: http.Server}>}
  */
 function start() {
   const routes = {
-    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')], '/steps': ['text/html', STEPS],
+    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')], '/steps': ['text/html', STEPS], '/form': ['text/html', FORM],
     '/css/one.css': ['text/css', '.one{color:#111;background:url(/img/bg.png)}'], '/css/two.css': ['text/css', '.two{color:#222}'],
     '/css/main.css': ['text/css', MAIN_CSS], '/css/base.css': ['text/css', BASE_CSS],
     '/img/bg.png': ['image/png', PNG], '/img/logo.svg': ['image/svg+xml', SVG],
