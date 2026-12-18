@@ -334,6 +334,17 @@ test('--asset-dir writes the fonts and raster images the page loads as files lin
   assert.equal(fs.readdirSync(assets).length, 2);
 });
 
+test('a large font the browser received becomes an asset file even when the server would not answer AnySnap again', opts, async () => {
+  const root = path.join(dir, 'slowfont');
+  const started = Date.now();
+  const r = await snapshot(`${site.url}/slowfont`, { out: path.join(root, 'screens', 's.html'), cssDir: path.join(root, 'shared'), assetDir: path.join(root, 'shared', 'assets') });
+  assert.ok(Date.now() - started < 25000);
+  const [font] = fs.readdirSync(path.join(root, 'shared', 'assets'));
+  assert.match(font, /^[0-9a-f]{16}\.woff2$/);
+  assert.equal(fs.statSync(path.join(root, 'shared', 'assets', font)).size, 600 * 1024);
+  assert.ok(!r.html.includes(site.url) && !r.html.includes('data:'));
+});
+
 test('a same-origin iframe is frozen into srcdoc with its personal data replaced', opts, async () => {
   fs.writeFileSync(path.join(dir, 'inner.html'), '<!doctype html><p id="who">Contato: maria.silva@acme.com</p><script>document.body.dataset.ran = "1"</script>');
   const page = path.join(dir, 'outer.html');

@@ -11,6 +11,9 @@
   instead of a data URI. Only raster images (png, jpeg, gif, webp, avif, ico) and fonts (woff2, woff, ttf, otf) become
   files: an SVG, which could run script where the folder is served, stays a data URI. Without the option the output is
   the same as before.
+- **Fonts the browser already received are kept:** the freeze reuses the body of each stylesheet, font and image the
+  browser received while loading the page instead of asking the server again. A server that stalls the second request
+  (seen with Python's http.server reached from Windows through the WSL relay) no longer leaves a large font as a remote URL.
 
 ## 1.4.0
 
