@@ -2,7 +2,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
-const { createFetcher, privateIp, ipBytes, pinnedGet, fromLoaded, trackLoaded } = require('../lib/assets');
+const https = require('https');
+const tls = require('tls');
+const EventEmitter = require('events');
+const { createFetcher, privateIp, ipBytes, pinnedGet, fromLoaded, trackLoaded, systemCa } = require('../lib/assets');
 const { inlineCss, preferWoff2 } = require('../lib/css');
 
 /**
@@ -54,6 +57,46 @@ test('the connection goes to the checked address, whatever DNS says later', asyn
   assert.equal(res.body.toString(), 'pinned');
   assert.equal(s.seen[0].host, `rebind.invalid:${s.port}`);
   s.close();
+});
+
+/**
+ * Loads a fresh copy of lib/assets with `getCACertificates` set as given on the tls module, calls its pinnedGet once over https
+ * with https.get stubbed, and gives the options https.get received.
+ * @param {Function|undefined} getCACertificates
+ * @returns {Promise<object>}
+ */
+async function httpsOptions(getCACertificates) {
+  const real = { list: tls.getCACertificates, get: https.get };
+  const path = require.resolve('../lib/assets');
+  let seen;
+  tls.getCACertificates = getCACertificates;
+  https.get = (_u, o) => { seen = o; const req = new EventEmitter(); req.destroy = () => {}; setImmediate(() => req.emit('error', new Error('stub'))); return req; };
+  delete require.cache[path];
+  try {
+    assert.equal(await require(path).pinnedGet('https://example.com/', { address: '93.184.215.14', family: 4 }, {}, 1024), null);
+  } finally {
+    tls.getCACertificates = real.list;
+    https.get = real.get;
+    delete require.cache[path];
+  }
+  return seen;
+}
+
+test('https trusts the system certificate authorities too, and a Node without tls.getCACertificates keeps its defaults', async () => {
+  assert.equal(systemCa({}), undefined);
+  assert.equal(systemCa({ getCACertificates: () => { throw new Error('no store'); } }), undefined);
+  assert.deepEqual(systemCa({ getCACertificates: (t) => (t === 'system' ? ['B', 'C'] : ['A', 'B']) }), ['A', 'B', 'C']);
+  assert.equal('ca' in (await httpsOptions(undefined)), false);
+  assert.deepEqual((await httpsOptions((t) => (t === 'system' ? ['S'] : ['D']))).ca, ['D', 'S']);
+  const s = await server({ '/x': { body: 'old node' } });
+  const real = tls.getCACertificates;
+  tls.getCACertificates = undefined;
+  try {
+    assert.equal((await pinnedGet(`${s.origin}/x`, { address: '127.0.0.1', family: 4 }, {}, 1024)).body.toString(), 'old node');
+  } finally {
+    tls.getCACertificates = real;
+    s.close();
+  }
 });
 
 test('a local target loads local assets with the session, follows redirects, keeps the size limit', async () => {
