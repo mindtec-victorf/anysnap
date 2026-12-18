@@ -12,7 +12,7 @@ Usage:
   anysnap <url> --out <file.html> [options]
   anysnap --batch <jobs.json> [--cdp <url>]
       jobs.json: [{"url", "out", "width", "data", "seed", "before", "state", "click", "clip", "clipSeconds", "wait",
-      "scroll": {"selector", "to"}, "maxAssetKb", "cssDir"}, ...]; one browser freezes them all, four at a time, and one
+      "scroll": {"selector", "to"}, "maxAssetKb", "cssDir", "assetDir"}, ...]; one browser freezes them all, four at a time, and one
       JSON line per job is printed in order
 
 Options:
@@ -34,8 +34,10 @@ Options:
   --max-asset-kb <n>    assets above this size keep their URL (default 2048)
   --cdp <url>           freeze in a new tab of a running Chrome/Edge (started with
                         --remote-debugging-port), signed in wherever it is; default $ANYSNAP_CDP
-  --css-dir <dir>       move the head CSS into <dir>/<hash>.css, linked from the page;
-                        screens with the same CSS share one file
+  --css-dir <dir>       move each head stylesheet into its own <dir>/<hash>.css, linked from the
+                        page in its place; screens that load the same stylesheet share one file
+  --asset-dir <dir>     write the fonts and raster images (not SVG) the page loads as <dir>/<hash>.<ext>,
+                        linked by relative path instead of data URIs; screens share them
   --json                print one JSON line; besides the file it reports "requests" (the URLs of the
                         page's origin it requested), "scrolled" and "popovers" (elements marked
                         data-anysnap-scroll and data-anysnap-popover in the HTML)
@@ -56,7 +58,7 @@ function parse(argv) {
     options: {
       out: { type: 'string' }, width: { type: 'string' }, data: { type: 'string' }, seed: { type: 'string' },
       before: { type: 'string', multiple: true }, state: { type: 'string' }, click: { type: 'string', multiple: true }, clip: { type: 'string', multiple: true }, 'clip-seconds': { type: 'string' },
-      wait: { type: 'string' }, scroll: { type: 'string' }, 'scroll-in': { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      wait: { type: 'string' }, scroll: { type: 'string' }, 'scroll-in': { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, 'asset-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
   if (values['scroll-in'] != null && values.scroll == null) throw new Error('--scroll-in needs --scroll');
@@ -65,7 +67,7 @@ function parse(argv) {
     options: {
       out: values.out, width: values.width, data: values.data, seed: values.seed, before: values.before, state: values.state,
       click: values.click, clip: values.clip, clipSeconds: values['clip-seconds'], wait: values.wait,
-      scroll: values.scroll == null ? undefined : { selector: values['scroll-in'], to: /^\d+$/.test(values.scroll) ? Number(values.scroll) : values.scroll }, maxAssetKb: values['max-asset-kb'], cssDir: values['css-dir'], cdp: values.cdp,
+      scroll: values.scroll == null ? undefined : { selector: values['scroll-in'], to: /^\d+$/.test(values.scroll) ? Number(values.scroll) : values.scroll }, maxAssetKb: values['max-asset-kb'], cssDir: values['css-dir'], assetDir: values['asset-dir'], cdp: values.cdp,
       testForceResidual: process.env.ANYSNAP_TEST_FORCE_RESIDUAL === '1',
     },
   };

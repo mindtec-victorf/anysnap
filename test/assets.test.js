@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
-const { createFetcher, privateIp, ipBytes, pinnedGet } = require('../lib/assets');
+const { createFetcher, privateIp, ipBytes, pinnedGet, fromLoaded, trackLoaded } = require('../lib/assets');
 const { inlineCss, preferWoff2 } = require('../lib/css');
 
 /**
@@ -73,4 +73,52 @@ test('CSS: nested imports, media lists, woff2 only, absolute fallback', async ()
   const css = await inlineCss('@import url(a.css);\n.z{background:url("missing.gif")}', 'http://h/', fetcher);
   assert.equal(css, '@media print{.y{color:red}}\n.x{background:url("data:image/png;base64,AA")}\n.z{background:url("http://h/missing.gif")}');
   assert.equal(preferWoff2('@font-face{font-family:F;src:url(f.woff2) format("woff2"), url(f.ttf) format("truetype")}'), '@font-face{font-family:F;src:url(f.woff2) format("woff2")}');
+});
+
+test('keep writes raster images and fonts to the asset folder, never an SVG or another type', async () => {
+  const files = new Map();
+  const f = await createFetcher(session, { target: 'http://127.0.0.1/', maxBytes: 1024, files });
+  const svg = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').toString('base64')}`;
+  assert.equal(f.keep(svg), svg);
+  const html = `data:text/html;base64,${Buffer.from('<script>alert(1)</script>').toString('base64')}`;
+  assert.equal(f.keep(html), html);
+  assert.equal(files.size, 0);
+  assert.match(f.keep('data:image/png;base64,AA'), /^anysnap-asset:[0-9a-f]{16}\.png$/);
+  assert.match(f.keep('data:font/woff2;base64,AA'), /^anysnap-asset:[0-9a-f]{16}\.woff2$/);
+  assert.deepEqual([...files.keys()].map((n) => n.split('.')[1]), ['png', 'woff2']);
+  const none = await createFetcher(session, { target: 'http://127.0.0.1/', maxBytes: 1024 });
+  assert.equal(none.keep('data:image/png;base64,AA'), 'data:image/png;base64,AA');
+});
+
+test('a body the browser received is reused only from an address the target may reach', async () => {
+  const entry = (ip) => new Map([['http://h/a.woff2', { body: Buffer.from('x'), type: 'font/woff2', ip }]]);
+  assert.equal(fromLoaded(entry('10.0.0.5'), 'http://h/a.woff2', false), null);
+  assert.equal(fromLoaded(entry(null), 'http://h/a.woff2', true), null);
+  assert.deepEqual(fromLoaded(entry('10.0.0.5'), 'http://h/a.woff2', true), { body: Buffer.from('x'), type: 'font/woff2' });
+  assert.deepEqual(fromLoaded(entry('192.0.2.1'), 'http://h/a.woff2', false), { body: Buffer.from('x'), type: 'font/woff2' });
+  const rebound = entry('127.0.0.1');
+  assert.equal(fromLoaded(rebound, 'http://h/a.woff2', false), null);
+  assert.equal(rebound.size, 0);
+  const f = await createFetcher(session, { target: 'http://192.0.2.1/', maxBytes: 1024, loaded: new Map([['http://192.0.2.1/a.png', { body: Buffer.from('png'), type: 'image/png', ip: '192.0.2.1' }]]) });
+  assert.equal(await f.asset('http://192.0.2.1/a.png'), `data:image/png;base64,${Buffer.from('png').toString('base64')}`);
+});
+
+test('a response body that never ends, or one announced too large, does not hold the freeze', async () => {
+  const handlers = [];
+  const page = { on: (_e, h) => handlers.push(h) };
+  const received = trackLoaded(page);
+  let bigRead = false;
+  const response = (url, body, length) => ({
+    url: () => url, status: () => 200, request: () => ({ resourceType: () => 'font' }),
+    headers: () => ({ 'content-type': 'font/woff2', ...(length ? { 'content-length': String(length) } : {}) }),
+    body: () => body(), serverAddr: async () => ({ ipAddress: '127.0.0.1', port: 80 }),
+  });
+  handlers[0](response('http://h/hang.woff2', () => new Promise(() => {})));
+  handlers[0](response('http://h/ok.woff2', async () => Buffer.from('ok')));
+  handlers[0](response('http://h/big.woff2', async () => { bigRead = true; return Buffer.from('big'); }, 21 * 1024 * 1024));
+  const started = Date.now();
+  const loaded = await received.settled(200);
+  assert.ok(Date.now() - started < 1000);
+  assert.deepEqual([...loaded.keys()], ['http://h/ok.woff2']);
+  assert.equal(bigRead, false);
 });

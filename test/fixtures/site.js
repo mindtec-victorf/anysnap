@@ -17,6 +17,8 @@ const PII = {
   inputCpf: '390.533.447-05',
 };
 
+const BIG_FONT = Buffer.alloc(600 * 1024, 7);
+
 const BASE_CSS = `@font-face{font-family:Demo;src:url(/fonts/demo.woff2) format("woff2"),url(/fonts/demo.ttf) format("truetype")}
 html{background:#fff}body{font-family:Demo,sans-serif;margin:0;background:#fff}`;
 const MAIN_CSS = `@import url("/css/base.css");
@@ -65,6 +67,16 @@ const c = document.getElementById('chart').getContext('2d'); c.fillStyle = '#e11
 customElements.define('x-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>p{color:rgb(1, 2, 3)}</style><p class="inner">Shadow hello ${PII.email}</p>'; } });
 document.getElementById('open').addEventListener('click', () => document.getElementById('modal').classList.add('open'));
 </script></body></html>`;
+
+/**
+ * A page of a two-page flow: the common stylesheet main.css, then its own stylesheet (one.css for screen only, or two.css and
+ * a head <style>) and the logo image.
+ * @param {'one'|'two'} n
+ * @returns {string}
+ */
+const FLOW = (n) => `<!doctype html><html><head><meta charset="utf-8"><title>Flow ${n}</title>
+<link rel="stylesheet" href="/css/main.css">${n === 'one' ? '<link rel="stylesheet" href="/css/one.css" media="screen">' : '<link rel="stylesheet" href="/css/two.css"><style>.two{margin:0}</style>'}
+</head><body><div class="hero"></div><p class="${n}">Screen ${n}</p><img id="logo" src="/img/logo.svg" alt="logo"></body></html>`;
 
 const DATA = `<!doctype html><html><head><meta charset="utf-8"><title>Orders</title></head><body>
 <h1>Orders 2024</h1><label>Total 2024</label>
@@ -126,7 +138,8 @@ const SCROLL = (port) => `<!doctype html><html><head><meta charset="utf-8"><titl
  */
 function start() {
   const routes = {
-    '/app': ['text/html', APP], '/data': ['text/html', DATA],
+    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')],
+    '/css/one.css': ['text/css', '.one{color:#111;background:url(/img/bg.png)}'], '/css/two.css': ['text/css', '.two{color:#222}'],
     '/css/main.css': ['text/css', MAIN_CSS], '/css/base.css': ['text/css', BASE_CSS],
     '/img/bg.png': ['image/png', PNG], '/img/logo.svg': ['image/svg+xml', SVG],
     '/fonts/demo.woff2': ['font/woff2', Buffer.from('wOF2-demo-font')], '/fonts/demo.ttf': ['font/ttf', Buffer.from('ttf-demo-font')],
@@ -145,6 +158,15 @@ function start() {
     if (u.pathname === '/busy') {
       res.writeHead(200, { 'content-type': 'text/html' });
       return res.end('<!doctype html><title>Busy</title><h1 id="busy">Skeleton</h1><script>setInterval(() => fetch("/poll?" + Date.now()), 300)</script>');
+    }
+    if (u.pathname === '/slowfont') {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      return res.end('<!doctype html><style>@font-face{font-family:Big;src:url(/fonts/big.woff2) format("woff2")}body{font-family:Big}</style><p>Big font</p>');
+    }
+    if (u.pathname === '/fonts/big.woff2') {
+      if (!req.headers['sec-fetch-dest']) return null;
+      res.writeHead(200, { 'content-type': 'font/woff2' });
+      return res.end(BIG_FONT);
     }
     if (u.pathname === '/poll') { res.writeHead(200, { 'content-type': 'text/plain' }); return setTimeout(() => res.end('ok'), 250); }
     if (u.pathname === '/navbar') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR); }

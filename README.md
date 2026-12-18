@@ -85,11 +85,11 @@ From a Chrome that is already signed in (started with `--remote-debugging-port=9
 anysnap https://app.acme.com/customers --cdp http://127.0.0.1:9222 --out customers.html
 ```
 
-Several screens of one app, sharing one stylesheet (fix the CSS once, every screen follows):
+Several screens of one app, sharing their stylesheets, fonts and images (fix the CSS once, every screen follows):
 
 ```bash
-anysnap https://app.acme.com/customers --out flow/screens/customers.html --css-dir flow/shared
-anysnap https://app.acme.com/orders --out flow/screens/orders.html --css-dir flow/shared
+anysnap https://app.acme.com/customers --out flow/screens/customers.html --css-dir flow/shared --asset-dir flow/shared/assets
+anysnap https://app.acme.com/orders --out flow/screens/orders.html --css-dir flow/shared --asset-dir flow/shared/assets
 ```
 
 **From any agent:** tell it to run `anysnap <url> --out <file.html> --json` and read

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0
+
+- **One file per stylesheet:** with `--css-dir`, each stylesheet of the document head is written to its own
+  `<hash>.css` and linked in its place, with its media list, instead of all of them joined in one file. Two
+  screens that load the same stylesheet share its file, even when each also loads one of its own. The report
+  gives the files as a list in `css`.
+- **Fonts and images as files:** `--asset-dir <dir>` (`assetDir`, also per `--batch` job) writes each font and image
+  the page loads by URL once, as `<dir>/<hash>.<ext>`, and the page and its stylesheets link it by a relative path
+  instead of a data URI. Only raster images (png, jpeg, gif, webp, avif, ico) and fonts (woff2, woff, ttf, otf) become
+  files: an SVG, which could run script where the folder is served, stays a data URI. Without the option the output is
+  the same as before.
+- **Fonts the browser already received are kept:** the freeze reuses the body of each stylesheet, font and image the
+  browser received while loading the page instead of asking the server again. A server that stalls the second request
+  (seen with Python's http.server reached from Windows through the WSL relay) no longer leaves a large font as a remote URL.
+
 ## 1.4.0
 
 - **The URLs a page requested:** the `--json` report and each `--batch` line list in `requests` the http(s) URLs of

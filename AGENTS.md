@@ -44,9 +44,12 @@ browser did not close in 10 s; it says whether AnySnap killed it. The file is wr
   video in its place; any other canvas is frozen as one picture. `--clip-seconds <n>` (1 to 30, default 3)
   sets the length: choose one full cycle of the animation, or long enough that the jump back is not noticed.
   The freeze takes that much longer.
-- `--css-dir <dir>` when you freeze several screens of one app: the head CSS goes to `<dir>/<hash>.css`,
-  linked from each page by a relative path, so screens with the same CSS share one file and a CSS fix
-  is made once. Keep the pages and the folder together.
+- `--css-dir <dir>` when you freeze several screens of one app: each head stylesheet goes to its own
+  `<dir>/<hash>.css`, linked from each page in its place by a relative path, so screens that load the same
+  stylesheet share one file and a CSS fix is made once. The report lists the files in `css`.
+- `--asset-dir <dir>` with it: the fonts and raster images (not SVG) the page loads by URL go to `<dir>/<hash>.<ext>`, linked by
+  a relative path instead of data URIs, so each is stored once for all screens. Keep the pages and the
+  folders together.
 - `--seed <s>` for the same fakes across runs; `--width <px>` (default 1100).
 
 ## Exit codes
