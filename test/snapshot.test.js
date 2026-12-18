@@ -254,7 +254,7 @@ test('human output and exit codes for bad usage and failed pages', opts, async (
 test('without --css-dir and --asset-dir the HTML is the same as before them', opts, async () => {
   const r = await snapshot(`${site.url}/app`, { click: ['Open details'], seed: 'golden' });
   const html = r.html.split(site.url).join('http://SITE').replace(/(<(?:img|video)[^>]*id="(?:chart|gl|anim)"[^>]*>)/g, (t) => t.replace(/data:[^"]*/g, 'data:'));
-  assert.equal(html, fs.readFileSync(path.join(__dirname, 'fixtures', 'app.golden.html'), 'utf8'));
+  assert.equal(html, fs.readFileSync(path.join(__dirname, 'fixtures', 'app.golden.html'), 'utf8').replace(/\r\n/g, '\n'));
 });
 
 test('--css-dir moves the head CSS into one shared file per content and links it', opts, async () => {
