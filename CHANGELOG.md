@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.0
 
 - **No half-played animation:** before the capture every animation and transition is brought to its end state with
   `finish()`, and an endless one (a spinner) is paused at its start. The animated values are written on the element
