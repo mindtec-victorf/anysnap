@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.7.0
 
 - **`--fill <css>=<text>` and `--select <css>=<value or label>`:** two more steps in the same ordered list as `--click`
   and `--wait`. `--fill` types into the visible field and fires `input` and `change`; `--select` chooses the option of a
