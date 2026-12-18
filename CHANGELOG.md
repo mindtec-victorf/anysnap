@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **`--fill <css>=<text>` and `--select <css>=<value or label>`:** two more steps in the same ordered list as `--click`
+  and `--wait`. `--fill` types into the visible field and fires `input` and `change`; `--select` chooses the option of a
+  `<select>` by value, then by label, and fires `input` and `change`, so a warning that depends on `change` shows. The
+  selector ends at the first `=` outside brackets (`--fill "input[name=cpf]=123"`) and takes `>> nth=<n>`. `--batch` steps
+  are `{"fill": {"selector", "value"}}` and `{"select": {"selector", "value"}}`. A step that finds nothing fails with exit
+  code 4 and the usual `(N matched, M visible)`; a select with no such option fails with `select_failed`. A custom select
+  (Select2 and the like) is still a `--click`.
+
 ## 1.6.0
 
 - **Steps in order:** `--click` and `--wait` run in the order of the command line, and `--wait` repeats, so

@@ -41,6 +41,10 @@ browser did not close in 10 s; it says whether AnySnap killed it. The file is wr
   Each waits up to `--timeout <ms>` (default 60000, also the page load limit) for a visible match; end it with
   `>> nth=<n>` to pick the n-th visible match, from 0. A step that fails names its selector and says how many
   elements matched and how many were visible. In `--batch`, `"steps": [{"click": "..."}, {"wait": "..."}]`.
+- `--fill "<css>=<text>"` types in a field and `--select "<css>=<value or label>"` picks an option of a `<select>`
+  (both fire `input` and `change`); they join the same ordered steps. The selector ends at the first `=` outside
+  brackets, so `--fill "input[name=cpf]=123"` works. In `--batch`, `{"fill": {"selector", "value"}}` and
+  `{"select": {"selector", "value"}}`. A custom select (Select2) is a `--click`.
 - `--scroll <to>` (px, or the CSS of the element brought to the top) with `--scroll-in <css>` (the container) to
   freeze a scrolled screen; in `--batch`, `"scroll": {"selector", "to"}`.
 - `--clip <css>` (repeatable) for a canvas that animates (WebGL or 2D): it is recorded and kept as a looping muted
@@ -63,7 +67,7 @@ browser did not close in 10 s; it says whether AnySnap killed it. The file is wr
 | 1 | unexpected error |
 | 2 | bad usage |
 | 3 | Playwright missing, or no Chrome, Edge or Chromium |
-| 4 | page failed: navigation, a `--click` or `--wait` with no visible match in time, `--scroll` target not found |
+| 4 | page failed: navigation, a step (`--click`, `--wait`, `--fill`, `--select`) with no visible match in time, `--scroll` target not found |
 | 5 | personal data left after replacement; nothing was written |
 
 Never print or store real values you saw on the page; the JSON report only has counts. On exit 5,

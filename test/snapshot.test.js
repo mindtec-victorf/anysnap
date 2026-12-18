@@ -660,3 +660,44 @@ test('--batch takes steps per job, and the older click and wait fields give the 
     assert.equal(html, golden);
   }
 });
+
+test('--select "#portabilidade=Sim" picks by label, a value works too, and the change handler runs', opts, async () => {
+  const byLabel = await cli([`${site.url}/form`, '--out', path.join(dir, 'sel1.html'), '--data', 'keep', '--select', '#portabilidade=Sim', '--json']);
+  assert.equal(byLabel.code, 0, byLabel.stdout);
+  assert.match(fs.readFileSync(path.join(dir, 'sel1.html'), 'utf8'), /<p id="aviso">Portability warning<\/p>/);
+  const byValue = await snapshot(`${site.url}/form`, { data: 'keep', steps: [{ select: { selector: '#portabilidade', value: 'N' } }] });
+  assert.match(byValue.html, /<p id="aviso"><\/p>/);
+  const nope = await cli([`${site.url}/form`, '--out', path.join(dir, 'sel2.html'), '--select', '#portabilidade=Talvez', '--timeout', '1000', '--json']);
+  assert.equal(nope.code, 4);
+  assert.equal(JSON.parse(nope.stdout).error, 'select_failed');
+});
+
+test('--fill types, fires input and change, and the selector ends at the first = outside brackets', opts, async () => {
+  const out = path.join(dir, 'fill.html');
+  const res = await cli([`${site.url}/form`, '--out', out, '--data', 'keep', '--fill', 'input[name=cpf]=123', '--click', 'Salvar', '--json']);
+  assert.equal(res.code, 0, res.stdout);
+  const html = fs.readFileSync(out, 'utf8');
+  assert.match(html, /<p id="msg">CPF invalid<\/p>/);
+  assert.match(html, /<p id="ev">input;change;/);
+  const ok = await snapshot(`${site.url}/form`, { data: 'keep', steps: [{ fill: { selector: 'input >> nth=1', value: '12345678901' } }, { click: 'Salvar' }] });
+  assert.match(ok.html, /<p id="msg">ok<\/p>/);
+  const gone = await cli([`${site.url}/form`, '--out', out, '--fill', '#nada=1', '--timeout', '500', '--json']);
+  assert.equal(gone.code, 4);
+  assert.match(JSON.parse(gone.stdout).message, /--fill "#nada": .*\(0 matched, 0 visible\)/);
+  assert.equal((await cli([`${site.url}/form`, '--out', out, '--fill', 'no-equals'])).code, 2);
+});
+
+test('fill, select, click and wait keep the order given, in the CLI and in --batch', opts, async () => {
+  const jobs = path.join(dir, 'form-jobs.json');
+  const out = path.join(dir, 'mixed.html');
+  fs.writeFileSync(jobs, JSON.stringify([{ url: `${site.url}/form`, out, data: 'keep', steps: [
+    { select: { selector: '#portabilidade', value: 'Sim' } }, { wait: '#aviso' }, { fill: { selector: '#cpf', value: '12345678901' } }, { click: 'Salvar' }] }]));
+  const res = await cli(['--batch', jobs]);
+  assert.equal(res.code, 0, res.stdout);
+  const html = fs.readFileSync(out, 'utf8');
+  assert.match(html, /Portability warning/);
+  assert.match(html, /<p id="msg">ok<\/p>/);
+  const cl = await cli([`${site.url}/form`, '--out', out, '--data', 'keep', '--fill', '#cpf=1', '--click', 'Salvar', '--fill', '#cpf=12345678901', '--click', 'Salvar', '--json']);
+  assert.equal(cl.code, 0, cl.stdout);
+  assert.match(fs.readFileSync(out, 'utf8'), /<p id="msg">ok<\/p>/);
+});
