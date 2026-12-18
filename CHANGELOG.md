@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.1
 
 - **Fonts behind a TLS-inspecting antivirus or proxy:** the asset fetcher trusts the operating system's certificate
   authorities as well as Node's own, when Node can list them (`tls.getCACertificates`), so Google Fonts and other
