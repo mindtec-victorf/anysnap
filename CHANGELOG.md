@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.1
+
+- **Lighter browser:** the browser AnySnap starts runs its GPU work in the browser process (`--in-process-gpu`) and,
+  on Linux, without zygote processes (`--no-zygote`). Each snapshot's browser takes about 100 MB less (730 MB to
+  630 MB of summed RSS on a page with 3 MB of CSS); the frozen HTML is the same, WebGL included.
+
 ## 1.9.0
 
 - **A local page finds its CSS at another local host:** when `--url` is local, a resource on `localhost`, `127.0.0.1`
