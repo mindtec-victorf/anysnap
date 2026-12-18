@@ -245,7 +245,7 @@ test('human output and exit codes for bad usage and failed pages', opts, async (
   assert.equal((await cli([`${site.url}/data`, '--out', out, '--data', 'nope'])).code, 2);
   assert.equal((await cli([`${site.url}/data`, '--out', out, '--bogus'])).code, 2);
   assert.equal((await cli(['--help'])).code, 0);
-  const miss = await cli([`${site.url}/data`, '--out', out, '--click', 'No such button', '--json']);
+  const miss = await cli([`${site.url}/data`, '--out', out, '--click', 'No such button', '--timeout', '1000', '--json']);
   assert.equal(miss.code, 4);
   assert.equal(JSON.parse(miss.stdout).error, 'click_not_found');
   assert.equal((await cli(['http://127.0.0.1:1/x', '--out', out])).code, 4);
@@ -606,4 +606,57 @@ test('a browser that does not close in time is killed, with a notice', opts, asy
   assert.ok(Date.now() - t < 5000, `took ${Date.now() - t} ms`);
   assert.match(notice, /^the browser did not close in 1 s; its process \d+ and child processes were killed$/);
   await gone;
+});
+
+test('--click and --wait run in the order given, so a button that only exists after a wait is clicked', opts, async () => {
+  const out = path.join(dir, 'steps-order.html');
+  const res = await cli([`${site.url}/steps`, '--out', out, '--data', 'keep', '--click', '#a', '--wait', '#b', '--click', '#c', '--wait', '#d', '--json']);
+  assert.equal(res.code, 0, res.stdout);
+  assert.match(fs.readFileSync(out, 'utf8'), /<p id="d">Done<\/p>/);
+});
+
+test('a step that fails names the selector and how many elements matched and were visible, with exit code 4', opts, async () => {
+  const res = await cli([`${site.url}/steps`, '--out', path.join(dir, 'ghost.html'), '--wait', '.ghost', '--timeout', '500', '--json']);
+  assert.equal(res.code, 4);
+  const r = JSON.parse(res.stdout);
+  assert.equal(r.error, 'wait_timeout');
+  assert.match(r.message, /--wait "\.ghost": .*\(3 matched, 0 visible\)/);
+  const nth = await cli([`${site.url}/steps`, '--out', path.join(dir, 'nth.html'), '--click', '.btn-editar >> nth=5', '--timeout', '500', '--json']);
+  assert.equal(nth.code, 4);
+  assert.match(JSON.parse(nth.stdout).message, /--click "\.btn-editar >> nth=5": .*\(3 matched, 3 visible, nth=5 asked\)/);
+});
+
+test('>> nth=<n> picks the n-th visible match of --click', opts, async () => {
+  const first = await snapshot(`${site.url}/steps`, { data: 'keep', steps: [{ click: '.btn-editar >> nth=0' }] });
+  assert.match(first.html, /<p id="out">edited 0<\/p>/);
+  const third = await snapshot(`${site.url}/steps`, { data: 'keep', steps: [{ click: '.btn-editar >> nth=2' }, { wait: '#out >> nth=0' }] });
+  assert.match(third.html, /<p id="out">edited 2<\/p>/);
+});
+
+test('--click waits for a button that shows late, up to --timeout', opts, async () => {
+  const out = path.join(dir, 'late.html');
+  const ok = await cli([`${site.url}/steps?late=5000`, '--out', out, '--data', 'keep', '--click', '#late', '--json']);
+  assert.equal(ok.code, 0, ok.stdout);
+  assert.match(fs.readFileSync(out, 'utf8'), /<p id="out">late clicked<\/p>/);
+  const short = await cli([`${site.url}/steps?late=5000`, '--out', path.join(dir, 'late2.html'), '--click', '#late', '--timeout', '1000', '--json']);
+  assert.equal(short.code, 4);
+  assert.match(JSON.parse(short.stdout).message, /--click "#late": nothing visible to click after 1000 ms \(0 matched, 0 visible\)/);
+  assert.equal((await cli([`${site.url}/steps`, '--out', out, '--timeout', 'x'])).code, 2);
+  await assert.rejects(snapshot(`${site.url}/steps`, { steps: [{ hover: '#a' }] }), /each step must be/);
+});
+
+test('--batch takes steps per job, and the older click and wait fields give the same page as before', opts, async () => {
+  const jobs = path.join(dir, 'steps-jobs.json');
+  const outs = ['old', 'new'].map((n) => path.join(dir, `steps-${n}.html`));
+  fs.writeFileSync(jobs, JSON.stringify([
+    { url: `${site.url}/app`, out: outs[0], seed: 'golden', click: ['Open details'], wait: '#modal' },
+    { url: `${site.url}/app`, out: outs[1], seed: 'golden', steps: [{ click: 'Open details' }, { wait: '#modal' }] },
+  ]));
+  const res = await cli(['--batch', jobs]);
+  assert.equal(res.code, 0, res.stdout);
+  const golden = fs.readFileSync(path.join(__dirname, 'fixtures', 'app.golden.html'), 'utf8').replace(/\r\n/g, '\n');
+  for (const o of outs) {
+    const html = fs.readFileSync(o, 'utf8').split(site.url).join('http://SITE').replace(/(<(?:img|video)[^>]*id="(?:chart|gl|anim)"[^>]*>)/g, (t) => t.replace(/data:[^"]*/g, 'data:'));
+    assert.equal(html, golden);
+  }
 });

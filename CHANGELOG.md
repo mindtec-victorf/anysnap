@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Steps in order:** `--click` and `--wait` run in the order of the command line, and `--wait` repeats, so
+  `--click A --wait B --click C --wait D` reaches a button that only exists after B shows. `--batch` jobs take
+  `"steps": [{"click": "..."}, {"wait": "..."}]`; the older `click` list and `wait` still work and run after them.
+- **A click waits for its target:** `--click` waits for a visible match like `--wait` does, which covers a first
+  route compile of a dev server. `--timeout <ms>` (default 60000) limits the page load and each step.
+- **`>> nth=<n>`** at the end of a `--click` or `--wait` picks the n-th visible match, from 0.
+- **A failed step says what was missing:** its message names the step and the selector and says how many
+  elements matched and how many were visible, e.g. `--wait ".modal": no visible element after 60000 ms
+  (3 matched, 0 visible)`. A target found but not clickable fails with `click_failed`. Exit code 4, as before.
+
 ## 1.5.1
 
 - **Fonts behind a TLS-inspecting antivirus or proxy:** the asset fetcher trusts the operating system's certificate
