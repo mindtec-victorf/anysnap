@@ -5,7 +5,7 @@ const http = require('http');
 const https = require('https');
 const tls = require('tls');
 const EventEmitter = require('events');
-const { createFetcher, privateIp, ipBytes, pinnedGet, fromLoaded, trackLoaded, systemCa } = require('../lib/assets');
+const { createFetcher, localTwin, privateIp, ipBytes, pinnedGet, fromLoaded, trackLoaded, systemCa } = require('../lib/assets');
 const { inlineCss, preferWoff2 } = require('../lib/css');
 
 /**
@@ -107,6 +107,19 @@ test('a local target loads local assets with the session, follows redirects, kee
   assert.equal(await f.asset(`${s.origin}/hop`), svg);
   assert.equal(await f.asset(`${s.origin}/big.png`), null);
   assert.equal(s.seen[0].cookie, 'sid=ok');
+  s.close();
+});
+
+test('a local target fetches another loopback host on its port from its own host, from a server on IPv4 only', async () => {
+  const s = await server({ '/a.css': { body: '.a{}', type: 'text/css' } });
+  const f = await createFetcher(session, { target: `${s.origin}/app`, maxBytes: 1024 });
+  assert.equal(await f.text(`http://localhost:${s.port}/a.css`), '.a{}');
+  assert.equal(await f.text(`http://[::1]:${s.port}/a.css`), '.a{}');
+  assert.deepEqual(s.seen.map((r) => r.host), [`127.0.0.1:${s.port}`, `127.0.0.1:${s.port}`]);
+  assert.equal(localTwin(`${s.origin}/app`, `http://localhost:${s.port + 1}/a.css`), null);
+  assert.equal(localTwin(`${s.origin}/app`, `https://localhost:${s.port}/a.css`), null);
+  assert.equal(localTwin(`${s.origin}/app`, `http://10.0.0.1:${s.port}/a.css`), null);
+  assert.equal(localTwin(`http://localhost:${s.port}/`, `http://127.0.0.1:${s.port}/a.css`), `http://localhost:${s.port}/a.css`);
   s.close();
 });
 
