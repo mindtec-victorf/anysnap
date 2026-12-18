@@ -180,7 +180,8 @@ test('a cookie-protected page is reached through --before', opts, async () => {
   const res = await cli([`${site.url}/secure`, '--out', out, '--before', `${site.url}/test-login`, '--json']);
   assert.equal(res.code, 0, res.stdout + res.stderr);
   const report = JSON.parse(res.stdout);
-  assert.deepEqual(Object.keys(report), ['file', 'url', 'title', 'width', 'height', 'bytes', 'replaced', 'requests', 'scrolled', 'popovers']);
+  assert.deepEqual(Object.keys(report), ['file', 'url', 'title', 'width', 'height', 'bytes', 'replaced', 'requests', 'warnings', 'scrolled', 'popovers']);
+  assert.deepEqual(report.warnings, []);
   assert.deepEqual(report.requests, [`${site.url}/secure`]);
   assert.equal(report.title, 'Secure');
   assert.equal(res.stderr, '');
@@ -573,6 +574,23 @@ test('freeze(page) freezes an open page as the test left it and gives the page b
   } finally {
     await close(browser);
   }
+});
+
+test('CSS at localhost on the port of a page opened at 127.0.0.1 is inlined, with the origin-mismatch warning', opts, async () => {
+  const r = await snapshot(`${site.url}/twin`, { data: 'keep' });
+  assert.match(r.html, /\.two\s*\{\s*color:\s*#222/);
+  assert.deepEqual(r.warnings.map((w) => w.code), ['origin-mismatch']);
+  assert.match(r.warnings[0].message, /localhost:\d+/);
+});
+
+test('a failed request under /_next/ gives the no-hydration warning, in the CLI report too', opts, async () => {
+  const out = path.join(dir, 'next.html');
+  const res = await cli([`${site.url}/nextjs`, '--out', out, '--data', 'keep', '--json']);
+  assert.equal(res.code, 0, res.stdout + res.stderr);
+  const report = JSON.parse(res.stdout);
+  assert.deepEqual(report.warnings.map((w) => w.code), ['no-hydration']);
+  assert.match(report.warnings[0].message, /_next\/static\/chunks\/main\.js \(404\)/);
+  assert.deepEqual((await snapshot(`${site.url}/one`, { data: 'keep' })).warnings, []);
 });
 
 test('a page that never stops fetching is frozen after a short wait for a quiet network', opts, async () => {

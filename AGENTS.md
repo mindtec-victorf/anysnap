@@ -17,7 +17,7 @@ with neither, `npx playwright install chromium`.
 stdout carries exactly one JSON line:
 
 ```json
-{"file":"/abs/page.html","url":"...","title":"...","width":1100,"height":1480,"bytes":412233,"replaced":{"email":3,"cpf":2,"cnpj":0,"phone":1,"card":0,"name":4,"data":0},"requests":["..."],"scrolled":1,"popovers":0}
+{"file":"/abs/page.html","url":"...","title":"...","width":1100,"height":1480,"bytes":412233,"replaced":{"email":3,"cpf":2,"cnpj":0,"phone":1,"card":0,"name":4,"data":0},"requests":["..."],"warnings":[],"scrolled":1,"popovers":0}
 ```
 
 `requests` lists the http(s) URLs of the page's origin that the page requested between the navigation and
@@ -26,6 +26,14 @@ once, in the order first requested. `scrolled` counts the elements whose scroll 
 `data-anysnap-scroll="<top>,<left>"` (the window's on `<html>`), and `popovers` the open popovers (`:popover-open`)
 marked `data-anysnap-popover="open"`; an open `<details>` keeps its `open` attribute. The freeze itself shows the
 page from the top with inner areas expanded: a viewer that wants the scroll and popovers back applies these marks.
+
+`warnings` is a list of `{"code","message"}`, empty when nothing looked wrong:
+
+- `origin-mismatch`: the page was opened at a local address (say `127.0.0.1:3000`) and asked for resources at another
+  local host on the same port (`localhost:3000`, usually from the app's `APP_URL`). AnySnap fetched them from the host
+  of `--url`, so the CSS is in; fix the app URL so the live page matches.
+- `no-hydration`: a request under `/_next/` failed or got a 4xx or 5xx, so the Next.js page was frozen without its
+  JavaScript. On `next dev`, add the host to `allowedDevOrigins` in `next.config`.
 
 On failure: `{"error":"<code>","message":"..."}` and a non-zero exit code. A `warning` field means the
 browser did not close in 10 s; it says whether AnySnap killed it. The file is written, and the same notice is on stderr.

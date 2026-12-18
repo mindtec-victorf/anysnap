@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **A local page finds its CSS at another local host:** when `--url` is local, a resource on `localhost`, `127.0.0.1`
+  or `[::1]` at the same scheme and port is fetched from the host of `--url`. A page opened at `127.0.0.1:3000` whose
+  `APP_URL` says `localhost:3000` no longer loses its CSS when Node resolves `localhost` to `::1`. A public `--url`
+  still never reaches a private address.
+- **Warnings in the JSON report:** `warnings: [{code, message}]`, also per `--batch` line. `origin-mismatch`: the page
+  asked for resources at another local host on the port of `--url`. `no-hydration`: a request under `/_next/` failed
+  or got a 4xx or 5xx, so the page froze without its JavaScript (on `next dev`, `allowedDevOrigins`).
+
 ## 1.8.0
 
 - **No half-played animation:** before the capture every animation and transition is brought to its end state with

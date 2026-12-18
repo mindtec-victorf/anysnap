@@ -47,7 +47,10 @@ Options:
                         linked by relative path instead of data URIs; screens share them
   --json                print one JSON line; besides the file it reports "requests" (the URLs of the
                         page's origin it requested), "scrolled" and "popovers" (elements marked
-                        data-anysnap-scroll and data-anysnap-popover in the HTML)
+                        data-anysnap-scroll and data-anysnap-popover in the HTML) and "warnings", a
+                        list of {code, message}: origin-mismatch (resources asked at another local host
+                        on the same port, fetched from the --url host) and no-hydration (a /_next/
+                        request failed, so the page froze without its JavaScript)
   -h, --help            show this help
 
 Exit codes:
@@ -133,7 +136,7 @@ async function batch(file, cdp) {
       const i = next++;
       try {
         const r = await snapshot(jobs[i].url, { ...jobs[i], browser, cdp: '' });
-        lines[i] = { report: { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced, requests: r.requests, scrolled: r.scrolled, popovers: r.popovers } };
+        lines[i] = { report: { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced, requests: r.requests, warnings: r.warnings, scrolled: r.scrolled, popovers: r.popovers } };
       } catch (e) {
         lines[i] = { exit: e.exit ?? EXIT.ERROR, report: { error: e.code || 'error', message: e.message, url: jobs[i].url } };
       }
@@ -170,7 +173,7 @@ async function main(argv) {
   }
   try {
     const r = await snapshot(args.url, args.options);
-    const report = { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced, requests: r.requests, scrolled: r.scrolled, popovers: r.popovers, warning: r.warning };
+    const report = { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced, requests: r.requests, warnings: r.warnings, scrolled: r.scrolled, popovers: r.popovers, warning: r.warning };
     if (args.json) process.stdout.write(JSON.stringify(report) + '\n');
     else {
       const n = Object.entries(r.replaced).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(', ');

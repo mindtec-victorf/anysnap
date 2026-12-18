@@ -225,6 +225,8 @@ function start() {
     if (u.pathname === '/phonebar') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(PHONEBAR); }
     if (u.pathname === '/navbar-split') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR_SPLIT); }
     if (u.pathname === '/scroll') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(SCROLL(server.address().port)); }
+    if (u.pathname === '/twin') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(`<!doctype html><title>Twin</title><link rel="stylesheet" href="http://localhost:${server.address().port}/css/two.css"><p class="two">Twin</p>`); }
+    if (u.pathname === '/nextjs') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<!doctype html><title>Next</title><p>Next</p><script src="/_next/static/chunks/main.js"></script>'); }
     if (u.pathname === '/evil') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(EVIL); }
     if (u.pathname === '/secure') {
       if (!/(^|;\s*)sid=ok/.test(req.headers.cookie || '')) { res.writeHead(401, { 'content-type': 'text/html' }); return res.end('<h1 id="denied">Unauthorized</h1>'); }
