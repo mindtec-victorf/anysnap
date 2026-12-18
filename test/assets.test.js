@@ -74,3 +74,18 @@ test('CSS: nested imports, media lists, woff2 only, absolute fallback', async ()
   assert.equal(css, '@media print{.y{color:red}}\n.x{background:url("data:image/png;base64,AA")}\n.z{background:url("http://h/missing.gif")}');
   assert.equal(preferWoff2('@font-face{font-family:F;src:url(f.woff2) format("woff2"), url(f.ttf) format("truetype")}'), '@font-face{font-family:F;src:url(f.woff2) format("woff2")}');
 });
+
+test('keep writes raster images and fonts to the asset folder, never an SVG or another type', async () => {
+  const files = new Map();
+  const f = await createFetcher(session, { target: 'http://127.0.0.1/', maxBytes: 1024, files });
+  const svg = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').toString('base64')}`;
+  assert.equal(f.keep(svg), svg);
+  const html = `data:text/html;base64,${Buffer.from('<script>alert(1)</script>').toString('base64')}`;
+  assert.equal(f.keep(html), html);
+  assert.equal(files.size, 0);
+  assert.match(f.keep('data:image/png;base64,AA'), /^anysnap-asset:[0-9a-f]{16}\.png$/);
+  assert.match(f.keep('data:font/woff2;base64,AA'), /^anysnap-asset:[0-9a-f]{16}\.woff2$/);
+  assert.deepEqual([...files.keys()].map((n) => n.split('.')[1]), ['png', 'woff2']);
+  const none = await createFetcher(session, { target: 'http://127.0.0.1/', maxBytes: 1024 });
+  assert.equal(none.keep('data:image/png;base64,AA'), 'data:image/png;base64,AA');
+});

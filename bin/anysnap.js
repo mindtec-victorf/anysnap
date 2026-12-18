@@ -36,7 +36,7 @@ Options:
                         --remote-debugging-port), signed in wherever it is; default $ANYSNAP_CDP
   --css-dir <dir>       move each head stylesheet into its own <dir>/<hash>.css, linked from the
                         page in its place; screens that load the same stylesheet share one file
-  --asset-dir <dir>     write the fonts and images the page loads by URL as <dir>/<hash>.<ext>,
+  --asset-dir <dir>     write the fonts and raster images (not SVG) the page loads as <dir>/<hash>.<ext>,
                         linked by relative path instead of data URIs; screens share them
   --json                print one JSON line; besides the file it reports "requests" (the URLs of the
                         page's origin it requested), "scrolled" and "popovers" (elements marked

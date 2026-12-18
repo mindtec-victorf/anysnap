@@ -313,26 +313,25 @@ test('--css-dir writes one file per head stylesheet, in order, and two pages sha
   assert.ok(!/<style/.test(two.html));
 });
 
-test('--asset-dir writes the fonts and images the page loads as files linked by relative path, never as data URIs', opts, async () => {
+test('--asset-dir writes the fonts and raster images the page loads as files linked by relative path; SVG stays a data URI', opts, async () => {
   const root = path.join(dir, 'assets');
   const shared = path.join(root, 'shared');
   const assets = path.join(shared, 'assets');
   const one = await snapshot(`${site.url}/one`, { out: path.join(root, 'screens', 'one.html'), cssDir: shared, assetDir: assets });
   const two = await snapshot(`${site.url}/two`, { out: path.join(root, 'screens', 'two.html'), cssDir: shared, assetDir: assets });
   const names = fs.readdirSync(assets).sort();
-  assert.equal(names.length, 3);
-  assert.deepEqual(names.map((n) => n.split('.')[1]).sort(), ['png', 'svg', 'woff2']);
+  assert.deepEqual(names.map((n) => n.split('.')[1]).sort(), ['png', 'woff2']);
   assert.ok(names.every((n) => /^[0-9a-f]{16}\.\w+$/.test(n)));
   for (const f of [one.file, two.file, ...one.css, ...two.css]) {
-    assert.ok(!/data:/.test(fs.readFileSync(f, 'utf8')), f);
+    assert.ok(!/data:(?!image\/svg\+xml)/.test(fs.readFileSync(f, 'utf8')), f);
     for (const l of linked(f)) assert.ok(fs.existsSync(l), `${f} links ${l}`);
   }
-  assert.match(one.html, /<img id="logo" src="\.\.\/shared\/assets\/[0-9a-f]{16}\.svg"/);
+  assert.match(one.html, /<img id="logo" src="data:image\/svg\+xml;base64,/);
   assert.match(fs.readFileSync(one.css[0], 'utf8'), /url\("assets\/[0-9a-f]{16}\.woff2"\)/);
   const inline = await snapshot(`${site.url}/one`, { out: path.join(root, 'alone.html'), assetDir: assets });
   assert.match(inline.html, /url\("shared\/assets\/[0-9a-f]{16}\.woff2"\)/);
-  assert.ok(!/data:/.test(inline.html));
-  assert.equal(fs.readdirSync(assets).length, 3);
+  assert.ok(!/data:(?!image\/svg\+xml)/.test(inline.html));
+  assert.equal(fs.readdirSync(assets).length, 2);
 });
 
 test('a same-origin iframe is frozen into srcdoc with its personal data replaced', opts, async () => {
@@ -468,7 +467,7 @@ test('--batch freezes many pages in one browser, one line per job in order', opt
   assert.equal(lines[1].error, 'page_failed');
   assert.equal(lines[2].file, path.resolve(outs[2]));
   assert.equal(lines[3].css.length, 2);
-  assert.equal(fs.readdirSync(path.join(dir, 'bshared', 'assets')).length, 3);
+  assert.equal(fs.readdirSync(path.join(dir, 'bshared', 'assets')).length, 2);
   assert.equal(res.code, 4);
   assert.ok(fs.existsSync(outs[0]) && !fs.existsSync(outs[1]) && fs.existsSync(outs[2]));
   const bad = await cli(['--batch', path.join(dir, 'missing.json')]);
