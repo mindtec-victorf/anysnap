@@ -251,17 +251,24 @@ test('human output and exit codes for bad usage and failed pages', opts, async (
   assert.equal((await cli(['http://127.0.0.1:1/x', '--out', out])).code, 4);
 });
 
+test('without --css-dir and --asset-dir the HTML is the same as before them', opts, async () => {
+  const r = await snapshot(`${site.url}/app`, { click: ['Open details'], seed: 'golden' });
+  const html = r.html.split(site.url).join('http://SITE').replace(/(<(?:img|video)[^>]*id="(?:chart|gl|anim)"[^>]*>)/g, (t) => t.replace(/data:[^"]*/g, 'data:'));
+  assert.equal(html, fs.readFileSync(path.join(__dirname, 'fixtures', 'app.golden.html'), 'utf8'));
+});
+
 test('--css-dir moves the head CSS into one shared file per content and links it', opts, async () => {
   const root = path.join(dir, 'flow');
   const shared = path.join(root, 'shared');
   const a = await snapshot(`${site.url}/app`, { out: path.join(root, 'screens', 'a.html'), cssDir: shared, seed: 'one', click: ['Open details'] });
   const b = await snapshot(`${site.url}/app`, { out: path.join(root, 'screens', 'b.html'), cssDir: shared, seed: 'two' });
-  assert.equal(a.css, b.css);
-  assert.deepEqual(fs.readdirSync(shared), [path.basename(a.css)]);
-  assert.match(path.basename(a.css), /^[0-9a-f]{12}\.css$/);
-  assert.match(a.html, new RegExp(`<link rel="stylesheet" href="\.\./shared/${path.basename(a.css)}">`));
+  assert.deepEqual(a.css, b.css);
+  assert.equal(a.css.length, 1);
+  assert.deepEqual(fs.readdirSync(shared), [path.basename(a.css[0])]);
+  assert.match(path.basename(a.css[0]), /^[0-9a-f]{12}\.css$/);
+  assert.match(a.html, new RegExp(`<link rel="stylesheet" href="\.\./shared/${path.basename(a.css[0])}">`));
   assert.ok(!/\.hero\{/.test(a.html));
-  const css = fs.readFileSync(a.css, 'utf8');
+  const css = fs.readFileSync(a.css[0], 'utf8');
   assert.match(css, /\.hero\{background:url\("data:image\/png;base64,/);
   assert.match(css, /url\("data:font\/woff2;base64,/);
   assert.match(fs.readFileSync(path.join(root, 'screens', 'a.html'), 'utf8'), /id="modal"/);
@@ -269,11 +276,63 @@ test('--css-dir moves the head CSS into one shared file per content and links it
 
 test('--css-dir needs --out and the CLI reports the CSS file', opts, async () => {
   await assert.rejects(snapshot(`${site.url}/app`, { cssDir: path.join(dir, 'x') }), /css-dir needs out/);
+  await assert.rejects(snapshot(`${site.url}/app`, { assetDir: path.join(dir, 'x') }), /asset-dir needs out/);
   const out = path.join(dir, 'cli-flow', 'screens', 'c.html');
   const r = await cli([`${site.url}/app`, '--out', out, '--css-dir', path.join(dir, 'cli-flow', 'shared'), '--json']);
   assert.equal(r.code, 0, r.stderr + r.stdout);
   const report = JSON.parse(r.stdout.trim().split('\n').pop());
-  assert.ok(fs.existsSync(report.css));
+  assert.ok(report.css.length && report.css.every((f) => fs.existsSync(f)));
+});
+
+/**
+ * Returns the files a frozen page or stylesheet links by relative address (link href, img src, url()), resolved against its folder.
+ * @param {string} file
+ * @returns {string[]}
+ */
+function linked(file) {
+  const text = fs.readFileSync(file, 'utf8');
+  const refs = [...text.matchAll(/(?:href|src)="([^"#:]+)"|url\("([^"#:]+)"\)/g)].map((m) => m[1] || m[2]);
+  return refs.map((r) => path.resolve(path.dirname(file), r));
+}
+
+test('--css-dir writes one file per head stylesheet, in order, and two pages share the common one', opts, async () => {
+  const root = path.join(dir, 'sheets');
+  const shared = path.join(root, 'shared');
+  const one = await snapshot(`${site.url}/one`, { out: path.join(root, 'screens', 'one.html'), cssDir: shared });
+  const two = await snapshot(`${site.url}/two`, { out: path.join(root, 'screens', 'two.html'), cssDir: shared });
+  assert.equal(one.css.length, 2);
+  assert.equal(two.css.length, 3);
+  assert.equal(one.css[0], two.css[0]);
+  assert.match(fs.readFileSync(one.css[0], 'utf8'), /\.hero\{/);
+  assert.match(fs.readFileSync(one.css[1], 'utf8'), /\.one\{/);
+  assert.match(fs.readFileSync(two.css[2], 'utf8'), /^\.two \{ margin: 0px; \}$/);
+  assert.equal(fs.readdirSync(shared).length, 4);
+  const links = (html) => [...html.matchAll(/<link rel="stylesheet" href="\.\.\/shared\/([0-9a-f]{12}\.css)"( media="screen")?>/g)].map((m) => m[1] + (m[2] || ''));
+  assert.deepEqual(links(one.html), [path.basename(one.css[0]), path.basename(one.css[1]) + ' media="screen"']);
+  assert.deepEqual(links(two.html), two.css.map((f) => path.basename(f)));
+  assert.ok(!/<style/.test(two.html));
+});
+
+test('--asset-dir writes the fonts and images the page loads as files linked by relative path, never as data URIs', opts, async () => {
+  const root = path.join(dir, 'assets');
+  const shared = path.join(root, 'shared');
+  const assets = path.join(shared, 'assets');
+  const one = await snapshot(`${site.url}/one`, { out: path.join(root, 'screens', 'one.html'), cssDir: shared, assetDir: assets });
+  const two = await snapshot(`${site.url}/two`, { out: path.join(root, 'screens', 'two.html'), cssDir: shared, assetDir: assets });
+  const names = fs.readdirSync(assets).sort();
+  assert.equal(names.length, 3);
+  assert.deepEqual(names.map((n) => n.split('.')[1]).sort(), ['png', 'svg', 'woff2']);
+  assert.ok(names.every((n) => /^[0-9a-f]{16}\.\w+$/.test(n)));
+  for (const f of [one.file, two.file, ...one.css, ...two.css]) {
+    assert.ok(!/data:/.test(fs.readFileSync(f, 'utf8')), f);
+    for (const l of linked(f)) assert.ok(fs.existsSync(l), `${f} links ${l}`);
+  }
+  assert.match(one.html, /<img id="logo" src="\.\.\/shared\/assets\/[0-9a-f]{16}\.svg"/);
+  assert.match(fs.readFileSync(one.css[0], 'utf8'), /url\("assets\/[0-9a-f]{16}\.woff2"\)/);
+  const inline = await snapshot(`${site.url}/one`, { out: path.join(root, 'alone.html'), assetDir: assets });
+  assert.match(inline.html, /url\("shared\/assets\/[0-9a-f]{16}\.woff2"\)/);
+  assert.ok(!/data:/.test(inline.html));
+  assert.equal(fs.readdirSync(assets).length, 3);
 });
 
 test('a same-origin iframe is frozen into srcdoc with its personal data replaced', opts, async () => {
@@ -395,18 +454,21 @@ test('--cdp freezes in a tab of a running browser, with its session, and leaves 
 
 test('--batch freezes many pages in one browser, one line per job in order', opts, async () => {
   const jobs = path.join(dir, 'jobs.json');
-  const outs = ['b1', 'b2', 'b3'].map((n) => path.join(dir, `${n}.html`));
+  const outs = ['b1', 'b2', 'b3', 'b4'].map((n) => path.join(dir, `${n}.html`));
   fs.writeFileSync(jobs, JSON.stringify([
     { url: `${site.url}/app`, out: outs[0], click: ['Open details'] },
     { url: 'http://127.0.0.1:1/nothing', out: outs[1], timeout: 5000 },
     { url: `${site.url}/data`, out: outs[2], data: 'all', seed: 's' },
+    { url: `${site.url}/one`, out: outs[3], cssDir: path.join(dir, 'bshared'), assetDir: path.join(dir, 'bshared', 'assets') },
   ]));
   const res = await cli(['--batch', jobs]);
   const lines = res.stdout.trim().split('\n').map((l) => JSON.parse(l));
-  assert.equal(lines.length, 3);
+  assert.equal(lines.length, 4);
   assert.equal(lines[0].file, path.resolve(outs[0]));
   assert.equal(lines[1].error, 'page_failed');
   assert.equal(lines[2].file, path.resolve(outs[2]));
+  assert.equal(lines[3].css.length, 2);
+  assert.equal(fs.readdirSync(path.join(dir, 'bshared', 'assets')).length, 3);
   assert.equal(res.code, 4);
   assert.ok(fs.existsSync(outs[0]) && !fs.existsSync(outs[1]) && fs.existsSync(outs[2]));
   const bad = await cli(['--batch', path.join(dir, 'missing.json')]);

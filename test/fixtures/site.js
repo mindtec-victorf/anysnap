@@ -66,6 +66,16 @@ customElements.define('x-card', class extends HTMLElement { constructor() { supe
 document.getElementById('open').addEventListener('click', () => document.getElementById('modal').classList.add('open'));
 </script></body></html>`;
 
+/**
+ * A page of a two-page flow: the common stylesheet main.css, then its own stylesheet (one.css for screen only, or two.css and
+ * a head <style>) and the logo image.
+ * @param {'one'|'two'} n
+ * @returns {string}
+ */
+const FLOW = (n) => `<!doctype html><html><head><meta charset="utf-8"><title>Flow ${n}</title>
+<link rel="stylesheet" href="/css/main.css">${n === 'one' ? '<link rel="stylesheet" href="/css/one.css" media="screen">' : '<link rel="stylesheet" href="/css/two.css"><style>.two{margin:0}</style>'}
+</head><body><div class="hero"></div><p class="${n}">Screen ${n}</p><img id="logo" src="/img/logo.svg" alt="logo"></body></html>`;
+
 const DATA = `<!doctype html><html><head><meta charset="utf-8"><title>Orders</title></head><body>
 <h1>Orders 2024</h1><label>Total 2024</label>
 <table id="orders"><thead><tr><th>Order</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
@@ -126,7 +136,8 @@ const SCROLL = (port) => `<!doctype html><html><head><meta charset="utf-8"><titl
  */
 function start() {
   const routes = {
-    '/app': ['text/html', APP], '/data': ['text/html', DATA],
+    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')],
+    '/css/one.css': ['text/css', '.one{color:#111;background:url(/img/bg.png)}'], '/css/two.css': ['text/css', '.two{color:#222}'],
     '/css/main.css': ['text/css', MAIN_CSS], '/css/base.css': ['text/css', BASE_CSS],
     '/img/bg.png': ['image/png', PNG], '/img/logo.svg': ['image/svg+xml', SVG],
     '/fonts/demo.woff2': ['font/woff2', Buffer.from('wOF2-demo-font')], '/fonts/demo.ttf': ['font/ttf', Buffer.from('ttf-demo-font')],

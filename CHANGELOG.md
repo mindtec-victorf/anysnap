@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **One file per stylesheet:** with `--css-dir`, each stylesheet of the document head is written to its own
+  `<hash>.css` and linked in its place, with its media list, instead of all of them joined in one file. Two
+  screens that load the same stylesheet share its file, even when each also loads one of its own. The report
+  gives the files as a list in `css`.
+- **Fonts and images as files:** `--asset-dir <dir>` (`assetDir`, also per `--batch` job) writes each font and image
+  the page loads by URL once, as `<dir>/<hash>.<ext>`, and the page and its stylesheets link it by a relative path
+  instead of a data URI. Without it the output is the same as before.
+
 ## 1.4.0
 
 - **The URLs a page requested:** the `--json` report and each `--batch` line list in `requests` the http(s) URLs of
