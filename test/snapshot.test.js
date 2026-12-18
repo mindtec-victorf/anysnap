@@ -701,3 +701,34 @@ test('fill, select, click and wait keep the order given, in the CLI and in --bat
   assert.equal(cl.code, 0, cl.stdout);
   assert.match(fs.readFileSync(out, 'utf8'), /<p id="msg">ok<\/p>/);
 });
+
+test('animations end, a modal dialog keeps its backdrop and place, a full-width fixed bar follows the width; same seed, same HTML', opts, async () => {
+  const a = await snapshot(`${site.url}/fidelity`, { width: 390, seed: 'same' });
+  const b = await snapshot(`${site.url}/fidelity`, { width: 390, seed: 'same' });
+  assert.equal(a.html, b.html);
+  const browser = await launch(require('../lib/runtime').playwright().chromium);
+  try {
+    const live = await browser.newPage({ viewport: { width: 390, height: 900 } });
+    await live.goto(`${site.url}/fidelity`);
+    const box = (p, sel) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); }, sel);
+    const dialog = await box(live, '#dlg');
+    const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+    await page.setContent(a.html);
+    const state = await page.evaluate(() => ({
+      opacity: ['r1', 'r2', 'js'].map((id) => getComputedStyle(document.getElementById(id)).opacity),
+      spin: getComputedStyle(document.getElementById('spin')).transform,
+      playing: document.getAnimations().length,
+      backdrop: (() => { const el = document.querySelector('[data-anysnap-backdrop]'); const r = el.getBoundingClientRect(); return [getComputedStyle(el).backgroundColor, r.width, r.height]; })(),
+    }));
+    assert.deepEqual(state, { opacity: ['1', '1', '1'], spin: 'matrix(1, 0, 0, 1, 0, 0)', playing: 0, backdrop: ['rgba(0, 0, 0, 0.5)', 390, 900] });
+    assert.deepEqual(await box(page, '#dlg'), dialog);
+    const fab = await box(page, '#fab');
+    assert.deepEqual(fab.slice(2), [48, 48]);
+    assert.equal((await box(page, '#bar'))[2], 390);
+    await page.setViewportSize({ width: 1100, height: 900 });
+    assert.deepEqual(await box(page, '#bar'), [0, 0, 1100, 40]);
+    assert.deepEqual(await box(page, '#fab'), fab);
+  } finally {
+    await close(browser);
+  }
+});
