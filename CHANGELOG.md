@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.9.1
 
 - **Lighter browser:** the browser AnySnap starts runs its GPU work in the browser process (`--in-process-gpu`) and,
   on Linux, without zygote processes (`--no-zygote`). Each snapshot's browser takes about 100 MB less (730 MB to
