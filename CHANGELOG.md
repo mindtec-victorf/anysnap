@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.9.0
 
 - **A local page finds its CSS at another local host:** when `--url` is local, a resource on `localhost`, `127.0.0.1`
   or `[::1]` at the same scheme and port is fetched from the host of `--url`. A page opened at `127.0.0.1:3000` whose
