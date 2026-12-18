@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.0
+
+- **No half-played animation:** before the capture every animation and transition is brought to its end state with
+  `finish()`, and an endless one (a spinner) is paused at its start. The animated values are written on the element
+  with `animation: none`, so the frozen page shows the end state at once and plays nothing.
+- **Modal `<dialog>` keeps its backdrop:** a dialog opened with `showModal()` gets a real element behind it, marked
+  `data-anysnap-backdrop`, with the background of its `::backdrop`, and stays where the live page showed it.
+- **Full-width fixed bars follow the width:** a fixed element that spans the whole window is pinned with
+  `left: 0; right: 0` instead of a width in px, so a header follows the artboard when it is widened. Narrower fixed
+  elements, like a floating button, keep their size and position.
+- **Pinned elements keep their size with padding:** a pinned fixed element gets `box-sizing: border-box`, so the px
+  size it receives is its border box, as measured.
+
 ## 1.7.0
 
 - **`--fill <css>=<text>` and `--select <css>=<value or label>`:** two more steps in the same ordered list as `--click`

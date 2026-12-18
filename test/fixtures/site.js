@@ -132,11 +132,7 @@ const SCROLL = (port) => `<!doctype html><html><head><meta charset="utf-8"><titl
 <script>document.getElementById('pop').showPopover(); document.getElementById('side').scrollTop = 50; fetch('/poll?late=1');</script>
 </body></html>`;
 
-/**
- * A page for --click and --wait steps: #a adds, 300 ms later, #b holding the button #c, which adds #d 300 ms after its
- * click; three hidden .ghost elements; three .btn-editar buttons that write their index in #out; and with `?late=<ms>`
- * a button #late added after that many milliseconds, which writes "late clicked" in #out.
- */
+/** @type {string} */
 const STEPS = `<!doctype html><html><head><meta charset="utf-8"><title>Steps</title></head><body>
 <button id="a">Start</button>
 <div class="ghost" hidden>g</div><div class="ghost" hidden>g</div><div class="ghost" hidden>g</div>
@@ -154,11 +150,7 @@ const late = Number(new URLSearchParams(location.search).get('late') || 0);
 if (late) later(late, '<button id="late">Late</button>');
 </script></body></html>`;
 
-/**
- * A form for --fill and --select steps: #portabilidade shows "Portability warning" in #aviso on `change` when it is Sim;
- * #cpf (name=cpf) and #cpf2 (name=cpf2, the decoy) report on `change` in #ev; Salvar writes "CPF invalid" in #msg unless
- * #cpf holds 3 digits or more.
- */
+/** @type {string} */
 const FORM = `<!doctype html><html><head><meta charset="utf-8"><title>Form</title></head><body>
 <form onsubmit="return false">
 <input id="cpf2" name="cpf2"><input id="cpf" name="cpf">
@@ -173,13 +165,32 @@ $('cpf').addEventListener('change', () => { $('ev').textContent += 'change;'; })
 $('save').onclick = () => { $('msg').textContent = $('cpf').value.length >= 11 ? 'ok' : 'CPF invalid'; };
 </script></body></html>`;
 
+/** @type {string} */
+const FIDELITY = `<!doctype html><html><head><meta charset="utf-8"><title>Fidelity</title><style>
+body{margin:0;font:14px sans-serif}main{padding:60px 16px 0}
+@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes spin{to{transform:rotate(360deg)}}
+.row{animation:fade 1s both}.spinner{width:20px;height:20px;border:2px solid #333;animation:spin 1s linear infinite}
+#bar{position:fixed;top:0;left:0;right:0;height:40px;background:#123}
+#fab{position:fixed;right:16px;bottom:16px;width:48px;height:48px}
+dialog{width:240px;height:120px}dialog::backdrop{background-color:rgba(0, 0, 0, 0.5)}
+</style></head><body>
+<header id="bar">Header</header>
+<main><div class="row" id="r1">Row one</div><div class="row" id="r2">Row two</div><div id="js" style="opacity:0">JS row</div><div class="spinner" id="spin"></div></main>
+<button id="fab">+</button>
+<dialog id="dlg"><p>Confirm?</p></dialog>
+<script>
+const js = document.getElementById('js');
+js.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1000 }).onfinish = () => { js.style.opacity = '1'; };
+document.getElementById('dlg').showModal();
+</script></body></html>`;
+
 /**
  * Starts the fixture site on a random local port. `close` stops it and ends every open connection, idle or busy.
  * @returns {Promise<{url: string, close: () => Promise<void>, server: http.Server}>}
  */
 function start() {
   const routes = {
-    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')], '/steps': ['text/html', STEPS], '/form': ['text/html', FORM],
+    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')], '/steps': ['text/html', STEPS], '/form': ['text/html', FORM], '/fidelity': ['text/html', FIDELITY],
     '/css/one.css': ['text/css', '.one{color:#111;background:url(/img/bg.png)}'], '/css/two.css': ['text/css', '.two{color:#222}'],
     '/css/main.css': ['text/css', MAIN_CSS], '/css/base.css': ['text/css', BASE_CSS],
     '/img/bg.png': ['image/png', PNG], '/img/logo.svg': ['image/svg+xml', SVG],
