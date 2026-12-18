@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.0
 
 - **Steps in order:** `--click` and `--wait` run in the order of the command line, and `--wait` repeats, so
   `--click A --wait B --click C --wait D` reaches a button that only exists after B shows. `--batch` jobs take
