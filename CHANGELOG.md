@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Fonts behind a TLS-inspecting antivirus or proxy:** the asset fetcher trusts the operating system's certificate
+  authorities as well as Node's own, when Node can list them (`tls.getCACertificates`), so Google Fonts and other
+  https assets the browser did not hand over are still inlined without `--use-system-ca` or `NODE_USE_SYSTEM_CA=1`.
+  An older Node keeps its default authorities, as before.
+
 ## 1.5.0
 
 - **One file per stylesheet:** with `--css-dir`, each stylesheet of the document head is written to its own
