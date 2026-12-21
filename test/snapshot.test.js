@@ -755,3 +755,29 @@ test('animations end, a modal dialog keeps its backdrop and place, a full-width 
     await close(browser);
   }
 });
+
+test('a link inside a link keeps its place, size, address and parent link when the frozen page is read again', opts, async () => {
+  const layout = () => Object.fromEntries(Array.from(document.querySelectorAll('#root [id], #after'), (e) => {
+    const b = e.getBoundingClientRect();
+    const up = e.parentElement.closest('a');
+    return [e.id, { box: [b.x, b.y, b.width, b.height].map(Math.round), href: e.href ? new URL(e.href).pathname : null, inside: up ? up.id : null, text: e.textContent }];
+  }));
+  const browser = await launch(require('../lib/runtime').playwright().chromium);
+  try {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    await page.goto(`${site.url}/nested`);
+    const live = await page.evaluate(layout);
+    const before = await page.evaluate(() => document.body.innerHTML);
+    assert.equal(live.inner.inside, 'outer');
+    const frozen = {};
+    for (const data of ['keep', 'pii']) frozen[data] = (await freeze(page, { data, seed: 's' })).html;
+    assert.equal(await page.evaluate(() => document.body.innerHTML), before, 'the live page is given back as it was');
+    const read = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    for (const [data, html] of Object.entries(frozen)) {
+      await read.setContent(html);
+      assert.deepEqual(await read.evaluate(layout), live, data);
+    }
+  } finally {
+    await close(browser);
+  }
+});
