@@ -51,6 +51,15 @@ test('the safety net reports leftovers by type only', () => {
   assert.ok(!JSON.stringify(left).includes('529'));
 });
 
+test('the fake of a phone with its country code is never taken for a card, whatever the seed', () => {
+  const targets = [{ text: 'Call +55 27 99876-5432', ctx: 'free' }, { text: 'tel:+5527998765432', ctx: 'attr' }];
+  for (let i = 0; i < 500; i++) {
+    const p = plan(targets, { mode: 'pii', seed: `s${i}` });
+    const out = apply(targets, p);
+    assert.deepEqual(residual(out.map((text) => ({ text })), out.join('\n'), p), {}, `seed s${i}`);
+  }
+});
+
 test('in the user area only digits change in a label that is not a name', () => {
   const targets = [{ text: '3 new', ctx: 'user' }, { text: '0001', ctx: 'user' }];
   const out = apply(targets, plan(targets, { mode: 'pii', seed: 's' }));
