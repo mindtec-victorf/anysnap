@@ -66,7 +66,7 @@ Open a modal first, from a signed-in session:
 anysnap https://app.acme.com/customers --state state.json --click "New customer" --out new-customer.html
 ```
 
-Many screens in one run, one browser, four at a time (one JSON line per job):
+Many screens in one run, one browser, four at a time (one JSON line per job, in order, as soon as each is ready):
 
 ```bash
 anysnap --batch jobs.json   # [{"url": "https://app.acme.com/a", "out": "a.html"}, ...]

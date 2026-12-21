@@ -13,7 +13,7 @@ Usage:
   anysnap --batch <jobs.json> [--cdp <url>]
       jobs.json: [{"url", "out", "width", "data", "seed", "before", "state", "steps": [{"click"}, {"wait"}, {"fill": {"selector", "value"}} or {"select": {...}}, ...], "timeout",
       "clip", "clipSeconds", "scroll": {"selector", "to"}, "maxAssetKb", "cssDir", "assetDir"}, ...]; one browser freezes them
-      all, four at a time, and one JSON line per job is printed in order. The older "click" (list) and "wait" still work and
+      all, four at a time, and one JSON line per job is printed in order, as soon as it is ready. The older "click" (list) and "wait" still work and
       run after "steps", all clicks first
 
 Options:
@@ -51,6 +51,7 @@ Options:
                         list of {code, message}: origin-mismatch (resources asked at another local host
                         on the same port, fetched from the --url host) and no-hydration (a /_next/
                         request failed, so the page froze without its JavaScript)
+  --version             print the version number of AnySnap and nothing else
   -h, --help            show this help
 
 Exit codes:
@@ -81,7 +82,7 @@ function splitAssignment(flag, text) {
 /**
  * Parses the command line into the URL and the library options.
  * @param {string[]} argv
- * @returns {{url?: string, json: boolean, help: boolean, options: object}}
+ * @returns {{url?: string, json: boolean, version: boolean, help: boolean, options: object}}
  */
 function parse(argv) {
   const { values, positionals, tokens } = parseArgs({
@@ -89,12 +90,12 @@ function parse(argv) {
     options: {
       out: { type: 'string' }, width: { type: 'string' }, data: { type: 'string' }, seed: { type: 'string' },
       before: { type: 'string', multiple: true }, state: { type: 'string' }, click: { type: 'string', multiple: true }, clip: { type: 'string', multiple: true }, 'clip-seconds': { type: 'string' },
-      wait: { type: 'string', multiple: true }, fill: { type: 'string', multiple: true }, select: { type: 'string', multiple: true }, timeout: { type: 'string' }, scroll: { type: 'string' }, 'scroll-in': { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, 'asset-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      wait: { type: 'string', multiple: true }, fill: { type: 'string', multiple: true }, select: { type: 'string', multiple: true }, timeout: { type: 'string' }, scroll: { type: 'string' }, 'scroll-in': { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, 'asset-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, version: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
   if (values['scroll-in'] != null && values.scroll == null) throw new Error('--scroll-in needs --scroll');
   return {
-    url: positionals[0], json: Boolean(values.json), help: Boolean(values.help) || (!positionals.length && !values.batch), batch: values.batch,
+    url: positionals[0], json: Boolean(values.json), version: Boolean(values.version), help: Boolean(values.help) || (!positionals.length && !values.batch), batch: values.batch,
     options: {
       out: values.out, width: values.width, data: values.data, seed: values.seed, before: values.before, state: values.state,
       steps: tokens.filter((t) => t.kind === 'option' && ['click', 'wait', 'fill', 'select'].includes(t.name)).map((t) => (t.name === 'fill' || t.name === 'select' ? { [t.name]: splitAssignment(t.name, t.value) } : { [t.name]: t.value })),
@@ -106,8 +107,8 @@ function parse(argv) {
 }
 
 /**
- * Freezes every job of the JSON file `file` (a list of {url, out, ...snapshot options}) in one browser, four at a time, prints
- * one JSON line per job in the order of the file (the report, or {error, message}) and returns 0 when all succeeded, else the
+ * Freezes every job of the JSON file `file` (a list of {url, out, ...snapshot options}) in one browser, four at a time, scaling down once each image the pages share, prints
+ * one JSON line per job in the order of the file (the report, or {error, message}), each as soon as it and the ones before it are done, and returns 0 when all succeeded, else the
  * exit code of the first failure; a file that cannot be read or is not a list returns the usage code.
  * @param {string} file path of the jobs file
  * @param {string} [cdp] DevTools endpoint of a running browser to use, as --cdp
@@ -130,16 +131,18 @@ async function batch(file, cdp) {
     return e.exit ?? EXIT.ERROR;
   }
   const lines = new Array(jobs.length);
-  let next = 0;
+  const images = new Map();
+  let next = 0, printed = 0;
   const worker = async () => {
     while (next < jobs.length) {
       const i = next++;
       try {
-        const r = await snapshot(jobs[i].url, { ...jobs[i], browser, cdp: '' });
+        const r = await snapshot(jobs[i].url, { ...jobs[i], browser, images, cdp: '' });
         lines[i] = { report: { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced, requests: r.requests, warnings: r.warnings, scrolled: r.scrolled, popovers: r.popovers } };
       } catch (e) {
         lines[i] = { exit: e.exit ?? EXIT.ERROR, report: { error: e.code || 'error', message: e.message, url: jobs[i].url } };
       }
+      while (lines[printed]) process.stdout.write(JSON.stringify(lines[printed++].report) + '\n');
     }
   };
   try {
@@ -147,7 +150,6 @@ async function batch(file, cdp) {
   } finally {
     await close(browser);
   }
-  for (const l of lines) process.stdout.write(JSON.stringify(l.report) + '\n');
   return lines.find((l) => l.exit)?.exit ?? EXIT.OK;
 }
 
@@ -164,6 +166,7 @@ async function main(argv) {
     process.stderr.write(`${e.message}\n\n${HELP}\n`);
     return EXIT.USAGE;
   }
+  if (args.version) { process.stdout.write(`${require('../package.json').version}\n`); return EXIT.OK; }
   if (args.help) { process.stdout.write(HELP + '\n'); return argv.includes('-h') || argv.includes('--help') ? EXIT.OK : EXIT.USAGE; }
   if (args.batch) return batch(args.batch, args.options.cdp);
   if (!args.options.out) {

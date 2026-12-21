@@ -237,6 +237,11 @@ test('page scripts get no privileged function to fetch internal URLs', opts, asy
   assert.match(r.html, /id="out">idle</);
 });
 
+test('--version prints only the version number, without Playwright or a URL', async () => {
+  const r = await cli(['--version'], { ANYSNAP_PLAYWRIGHT_DIR: path.join(dir, 'none') });
+  assert.deepEqual(r, { code: 0, stdout: `${require('../package.json').version}\n`, stderr: '' });
+});
+
 test('human output and exit codes for bad usage and failed pages', opts, async () => {
   const out = path.join(dir, 'human.html');
   const ok = await cli([`${site.url}/data`, '--out', out, '--data', 'all']);
@@ -435,6 +440,29 @@ test('a thumbnail keeps only twice the pixels it is shown at', opts, async () =>
   assert.doesNotMatch(html, /data-anysnap-box/);
 });
 
+test('snapshots given the same images Map scale down an image they share once, also when they run at once', opts, async () => {
+  const page = path.join(dir, 'thumb.html');
+  const url = require('url').pathToFileURL(page).href;
+  const src = (r) => r.html.match(/<img id="t" src="([^"]+)"/)[1];
+  const browser = await launch(require('../lib/runtime').playwright().chromium);
+  try {
+    let pages = 0;
+    const real = browser.newPage;
+    browser.newPage = (...a) => { pages++; return real.apply(browser, a); };
+    const images = new Map();
+    const [a, b] = await Promise.all([1, 2].map(() => snapshot(url, { maxAssetKb: 20000, browser, images })));
+    const c = await snapshot(url, { maxAssetKb: 20000, browser, images });
+    assert.equal(pages, 1);
+    assert.equal(images.size, 1);
+    assert.match(src(a), /^data:image\/webp;base64,/);
+    assert.equal(src(b), src(a));
+    assert.equal(src(c), src(a));
+    assert.equal(src(await snapshot(url, { maxAssetKb: 20000, browser })), src(a), 'the same image without the Map');
+  } finally {
+    await close(browser);
+  }
+});
+
 test('--cdp freezes in a tab of a running browser, with its session, and leaves it open', opts, async () => {
   const { chromium } = require('../lib/runtime').playwright();
   const port = await new Promise((resolve) => { const s = require('net').createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
@@ -498,6 +526,24 @@ const attrOf = (html, id, name) => {
   const tag = (html.match(id == null ? /<html[^>]*>/ : new RegExp(`<[a-z]+[^>]*\\bid="${id}"[^>]*>`)) || [''])[0];
   return (tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1];
 };
+
+test('--batch prints each line as soon as it and the ones before it are ready', opts, async () => {
+  const jobs = path.join(dir, 'flow-jobs.json');
+  fs.writeFileSync(jobs, JSON.stringify([
+    { url: `${site.url}/data`, out: path.join(dir, 'f1.html') },
+    { url: `${site.url}/steps?late=4000`, out: path.join(dir, 'f2.html'), steps: [{ wait: '#late' }] },
+    { url: `${site.url}/data`, out: path.join(dir, 'f3.html') },
+  ]));
+  const seen = [];
+  const code = await new Promise((resolve) => {
+    const p = spawn(process.execPath, [CLI, '--batch', jobs]);
+    require('readline').createInterface({ input: p.stdout }).on('line', (l) => seen.push([JSON.parse(l).file, Date.now()]));
+    p.on('close', resolve);
+  });
+  assert.equal(code, 0);
+  assert.deepEqual(seen.map(([f]) => path.basename(f)), ['f1.html', 'f2.html', 'f3.html']);
+  assert.ok(seen[1][1] - seen[0][1] > 1000, `the first line came ${seen[1][1] - seen[0][1]} ms before the second`);
+});
 
 test('--batch reports the URLs of the page origin each page requested, each once, without the --before pages', opts, async () => {
   const jobs = path.join(dir, 'req-jobs.json');
@@ -746,6 +792,34 @@ test('animations end, a modal dialog keeps its backdrop and place, a full-width 
     await page.setViewportSize({ width: 1100, height: 900 });
     assert.deepEqual(await box(page, '#bar'), [0, 0, 1100, 40]);
     assert.deepEqual(await box(page, '#fab'), fab);
+  } finally {
+    await close(browser);
+  }
+});
+
+test('a link inside a link keeps its place, size, address and parent link when the frozen page is read again', opts, async () => {
+  const layout = () => Object.fromEntries(Array.from(document.querySelectorAll('#root [id], #after'), (e) => {
+    const b = e.getBoundingClientRect();
+    const up = e.parentElement.closest('a');
+    return [e.id, { box: [b.x, b.y, b.width, b.height].map(Math.round), href: e.href ? new URL(e.href).pathname : null, inside: up ? up.id : null, text: e.textContent }];
+  }));
+  const browser = await launch(require('../lib/runtime').playwright().chromium);
+  try {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    await page.goto(`${site.url}/nested`);
+    const live = await page.evaluate(layout);
+    const before = await page.evaluate(() => document.body.innerHTML);
+    const picture = await page.screenshot({ animations: 'disabled' });
+    assert.equal(live.inner.inside, 'outer');
+    const frozen = {};
+    for (const data of ['keep', 'pii']) frozen[data] = (await freeze(page, { data, seed: 's' })).html;
+    assert.equal(await page.evaluate(() => document.body.innerHTML), before, 'the live page is given back as it was');
+    const read = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    for (const [data, html] of Object.entries(frozen)) {
+      await read.setContent(html);
+      assert.deepEqual(await read.evaluate(layout), live, data);
+      assert.ok(picture.equals(await read.screenshot({ animations: 'disabled' })), `${data}: the frozen page looks the same, pixel by pixel`);
+    }
   } finally {
     await close(browser);
   }

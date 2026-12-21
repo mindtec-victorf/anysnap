@@ -185,12 +185,31 @@ document.getElementById('dlg').showModal();
 </script></body></html>`;
 
 /**
+ * A page whose script puts links inside links, which the HTML parser never does: a card with a photo and an inner button
+ * styled by child, position and sibling selectors, a link two levels deep, and one in a table cell, which the parser keeps.
+ * @type {string}
+ */
+const NESTED = `<!doctype html><html><head><meta charset="utf-8"><title>Nested</title><style>
+body{margin:0;font:16px/20px sans-serif}a{color:#123;text-decoration:none}
+.card{display:flex;gap:10px;width:600px;padding:12px;margin:10px;background:#eee}.card > *{flex:0 0 auto}
+.card > .go{width:120px;padding:8px;background:#0a0;transition:padding 1s}.card > .go + .foot{margin-left:30px}.card > :nth-child(1){width:90px;height:60px;background:#c00}
+.stack{display:block;width:300px;padding:4px;background:#ddf}.stack p{margin:0 0 8px}.stack .deep{display:block;height:24px;background:#fc0}
+</style></head><body><div id="root"></div><p id="after">After</p>
+<script>
+const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...kids); return n; };
+document.getElementById('root').append(
+  el('a', { href: '/card', class: 'card', id: 'outer' }, el('span', { id: 'photo' }), el('a', { href: '/buy', class: 'go', id: 'inner' }, 'Buy ', el('b', { id: 'bold' }, 'now')), el('span', { class: 'foot', id: 'foot' }, 'Foot')),
+  el('a', { href: '/stack', class: 'stack', id: 'stack' }, el('p', { id: 'p1' }, 'Text'), el('div', { id: 'box' }, el('a', { href: '/deep', class: 'deep', id: 'deep' }, 'Deep')), el('p', { id: 'p2' }, 'Tail')),
+  el('a', { href: '/cell', id: 'celled' }, el('table', {}, el('tbody', {}, el('tr', {}, el('td', { id: 'td' }, el('a', { href: '/in-cell', id: 'incell' }, 'Cell')))))));
+</script></body></html>`;
+
+/**
  * Starts the fixture site on a random local port. `close` stops it and ends every open connection, idle or busy.
  * @returns {Promise<{url: string, close: () => Promise<void>, server: http.Server}>}
  */
 function start() {
   const routes = {
-    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')], '/steps': ['text/html', STEPS], '/form': ['text/html', FORM], '/fidelity': ['text/html', FIDELITY],
+    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')], '/steps': ['text/html', STEPS], '/form': ['text/html', FORM], '/fidelity': ['text/html', FIDELITY], '/nested': ['text/html', NESTED],
     '/css/one.css': ['text/css', '.one{color:#111;background:url(/img/bg.png)}'], '/css/two.css': ['text/css', '.two{color:#222}'],
     '/css/main.css': ['text/css', MAIN_CSS], '/css/base.css': ['text/css', BASE_CSS],
     '/img/bg.png': ['image/png', PNG], '/img/logo.svg': ['image/svg+xml', SVG],
