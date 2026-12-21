@@ -809,6 +809,7 @@ test('a link inside a link keeps its place, size, address and parent link when t
     await page.goto(`${site.url}/nested`);
     const live = await page.evaluate(layout);
     const before = await page.evaluate(() => document.body.innerHTML);
+    const picture = await page.screenshot({ animations: 'disabled' });
     assert.equal(live.inner.inside, 'outer');
     const frozen = {};
     for (const data of ['keep', 'pii']) frozen[data] = (await freeze(page, { data, seed: 's' })).html;
@@ -817,6 +818,7 @@ test('a link inside a link keeps its place, size, address and parent link when t
     for (const [data, html] of Object.entries(frozen)) {
       await read.setContent(html);
       assert.deepEqual(await read.evaluate(layout), live, data);
+      assert.ok(picture.equals(await read.screenshot({ animations: 'disabled' })), `${data}: the frozen page looks the same, pixel by pixel`);
     }
   } finally {
     await close(browser);

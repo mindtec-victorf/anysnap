@@ -65,6 +65,8 @@ browser did not close in 10 s; it says whether AnySnap killed it. The file is wr
 - `--asset-dir <dir>` with it: the fonts and raster images (not SVG) the page loads by URL go to `<dir>/<hash>.<ext>`, linked by
   a relative path instead of data URIs, so each is stored once for all screens. Keep the pages and the
   folders together.
+- `--batch <jobs.json>` freezes a list of `{url, out, ...options}` in one browser, four at a time, and prints one JSON line per
+  job, in order, as soon as each is ready. `--version` prints only the version number.
 - `--seed <s>` for the same fakes across runs; `--width <px>` (default 1100).
 
 ## Exit codes

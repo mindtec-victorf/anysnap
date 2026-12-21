@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Faster `--batch`:** an image that several pages share is scaled down once for the whole batch instead of once per
+  page. 16 pages of an app with shared photos went from 19.0 s to 10.7 s on Linux and from 17.8 s to 10.2 s on Windows
+  (4-core CI machines, median of 5 runs); the frozen pages are the same, pixel by pixel. In the library, pass the same
+  `images` Map to each `snapshot`.
+- **`--batch` prints each line as soon as it is ready**, still in the order of the jobs, instead of all at the end.
+- **`--version`** prints the version number and nothing else.
+- **A link inside a link stays inside:** the HTML parser splits links a script nested, so a card lost its layout when the
+  frozen page was opened. The inner link is now wrapped in an `<applet style="display: contents">`, which the parser treats
+  as a boundary and browsers give no behaviour; position, size, look and both addresses are kept.
+- **A fake phone is never a valid card number:** with `--data pii`, about 1 in 10 fakes of a phone written with `+55` passed
+  the card check and the page was refused with `residual_pii`.
+
 ## 1.9.1
 
 - **Lighter browser:** the browser AnySnap starts runs its GPU work in the browser process (`--in-process-gpu`) and,
