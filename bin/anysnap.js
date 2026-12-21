@@ -13,7 +13,7 @@ Usage:
   anysnap --batch <jobs.json> [--cdp <url>]
       jobs.json: [{"url", "out", "width", "data", "seed", "before", "state", "steps": [{"click"}, {"wait"}, {"fill": {"selector", "value"}} or {"select": {...}}, ...], "timeout",
       "clip", "clipSeconds", "scroll": {"selector", "to"}, "maxAssetKb", "cssDir", "assetDir"}, ...]; one browser freezes them
-      all, four at a time, and one JSON line per job is printed in order. The older "click" (list) and "wait" still work and
+      all, four at a time, and one JSON line per job is printed in order, as soon as it is ready. The older "click" (list) and "wait" still work and
       run after "steps", all clicks first
 
 Options:
@@ -108,7 +108,7 @@ function parse(argv) {
 
 /**
  * Freezes every job of the JSON file `file` (a list of {url, out, ...snapshot options}) in one browser, four at a time, prints
- * one JSON line per job in the order of the file (the report, or {error, message}) and returns 0 when all succeeded, else the
+ * one JSON line per job in the order of the file (the report, or {error, message}), each as soon as it and the ones before it are done, and returns 0 when all succeeded, else the
  * exit code of the first failure; a file that cannot be read or is not a list returns the usage code.
  * @param {string} file path of the jobs file
  * @param {string} [cdp] DevTools endpoint of a running browser to use, as --cdp
@@ -131,7 +131,7 @@ async function batch(file, cdp) {
     return e.exit ?? EXIT.ERROR;
   }
   const lines = new Array(jobs.length);
-  let next = 0;
+  let next = 0, printed = 0;
   const worker = async () => {
     while (next < jobs.length) {
       const i = next++;
@@ -141,6 +141,7 @@ async function batch(file, cdp) {
       } catch (e) {
         lines[i] = { exit: e.exit ?? EXIT.ERROR, report: { error: e.code || 'error', message: e.message, url: jobs[i].url } };
       }
+      while (lines[printed]) process.stdout.write(JSON.stringify(lines[printed++].report) + '\n');
     }
   };
   try {
@@ -148,7 +149,6 @@ async function batch(file, cdp) {
   } finally {
     await close(browser);
   }
-  for (const l of lines) process.stdout.write(JSON.stringify(l.report) + '\n');
   return lines.find((l) => l.exit)?.exit ?? EXIT.OK;
 }
 

@@ -504,6 +504,24 @@ const attrOf = (html, id, name) => {
   return (tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1];
 };
 
+test('--batch prints each line as soon as it and the ones before it are ready', opts, async () => {
+  const jobs = path.join(dir, 'flow-jobs.json');
+  fs.writeFileSync(jobs, JSON.stringify([
+    { url: `${site.url}/data`, out: path.join(dir, 'f1.html') },
+    { url: `${site.url}/steps?late=4000`, out: path.join(dir, 'f2.html'), steps: [{ wait: '#late' }] },
+    { url: `${site.url}/data`, out: path.join(dir, 'f3.html') },
+  ]));
+  const seen = [];
+  const code = await new Promise((resolve) => {
+    const p = spawn(process.execPath, [CLI, '--batch', jobs]);
+    require('readline').createInterface({ input: p.stdout }).on('line', (l) => seen.push([JSON.parse(l).file, Date.now()]));
+    p.on('close', resolve);
+  });
+  assert.equal(code, 0);
+  assert.deepEqual(seen.map(([f]) => path.basename(f)), ['f1.html', 'f2.html', 'f3.html']);
+  assert.ok(seen[1][1] - seen[0][1] > 1000, `the first line came ${seen[1][1] - seen[0][1]} ms before the second`);
+});
+
 test('--batch reports the URLs of the page origin each page requested, each once, without the --before pages', opts, async () => {
   const jobs = path.join(dir, 'req-jobs.json');
   fs.writeFileSync(jobs, JSON.stringify([
