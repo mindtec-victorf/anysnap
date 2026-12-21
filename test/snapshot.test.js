@@ -440,6 +440,29 @@ test('a thumbnail keeps only twice the pixels it is shown at', opts, async () =>
   assert.doesNotMatch(html, /data-anysnap-box/);
 });
 
+test('snapshots given the same images Map scale down an image they share once, also when they run at once', opts, async () => {
+  const page = path.join(dir, 'thumb.html');
+  const url = require('url').pathToFileURL(page).href;
+  const src = (r) => r.html.match(/<img id="t" src="([^"]+)"/)[1];
+  const browser = await launch(require('../lib/runtime').playwright().chromium);
+  try {
+    let pages = 0;
+    const real = browser.newPage;
+    browser.newPage = (...a) => { pages++; return real.apply(browser, a); };
+    const images = new Map();
+    const [a, b] = await Promise.all([1, 2].map(() => snapshot(url, { maxAssetKb: 20000, browser, images })));
+    const c = await snapshot(url, { maxAssetKb: 20000, browser, images });
+    assert.equal(pages, 1);
+    assert.equal(images.size, 1);
+    assert.match(src(a), /^data:image\/webp;base64,/);
+    assert.equal(src(b), src(a));
+    assert.equal(src(c), src(a));
+    assert.equal(src(await snapshot(url, { maxAssetKb: 20000, browser })), src(a), 'the same image without the Map');
+  } finally {
+    await close(browser);
+  }
+});
+
 test('--cdp freezes in a tab of a running browser, with its session, and leaves it open', opts, async () => {
   const { chromium } = require('../lib/runtime').playwright();
   const port = await new Promise((resolve) => { const s = require('net').createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });

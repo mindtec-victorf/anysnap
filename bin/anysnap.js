@@ -107,7 +107,7 @@ function parse(argv) {
 }
 
 /**
- * Freezes every job of the JSON file `file` (a list of {url, out, ...snapshot options}) in one browser, four at a time, prints
+ * Freezes every job of the JSON file `file` (a list of {url, out, ...snapshot options}) in one browser, four at a time, scaling down once each image the pages share, prints
  * one JSON line per job in the order of the file (the report, or {error, message}), each as soon as it and the ones before it are done, and returns 0 when all succeeded, else the
  * exit code of the first failure; a file that cannot be read or is not a list returns the usage code.
  * @param {string} file path of the jobs file
@@ -131,12 +131,13 @@ async function batch(file, cdp) {
     return e.exit ?? EXIT.ERROR;
   }
   const lines = new Array(jobs.length);
+  const images = new Map();
   let next = 0, printed = 0;
   const worker = async () => {
     while (next < jobs.length) {
       const i = next++;
       try {
-        const r = await snapshot(jobs[i].url, { ...jobs[i], browser, cdp: '' });
+        const r = await snapshot(jobs[i].url, { ...jobs[i], browser, images, cdp: '' });
         lines[i] = { report: { file: r.file, css: r.css, url: r.url, title: r.title, width: r.width, height: r.height, bytes: r.bytes, replaced: r.replaced, requests: r.requests, warnings: r.warnings, scrolled: r.scrolled, popovers: r.popovers } };
       } catch (e) {
         lines[i] = { exit: e.exit ?? EXIT.ERROR, report: { error: e.code || 'error', message: e.message, url: jobs[i].url } };
