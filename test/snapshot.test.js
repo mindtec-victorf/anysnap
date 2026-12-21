@@ -237,6 +237,11 @@ test('page scripts get no privileged function to fetch internal URLs', opts, asy
   assert.match(r.html, /id="out">idle</);
 });
 
+test('--version prints only the version number, without Playwright or a URL', async () => {
+  const r = await cli(['--version'], { ANYSNAP_PLAYWRIGHT_DIR: path.join(dir, 'none') });
+  assert.deepEqual(r, { code: 0, stdout: `${require('../package.json').version}\n`, stderr: '' });
+});
+
 test('human output and exit codes for bad usage and failed pages', opts, async () => {
   const out = path.join(dir, 'human.html');
   const ok = await cli([`${site.url}/data`, '--out', out, '--data', 'all']);

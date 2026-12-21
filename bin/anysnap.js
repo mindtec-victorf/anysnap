@@ -51,6 +51,7 @@ Options:
                         list of {code, message}: origin-mismatch (resources asked at another local host
                         on the same port, fetched from the --url host) and no-hydration (a /_next/
                         request failed, so the page froze without its JavaScript)
+  --version             print the version number of AnySnap and nothing else
   -h, --help            show this help
 
 Exit codes:
@@ -81,7 +82,7 @@ function splitAssignment(flag, text) {
 /**
  * Parses the command line into the URL and the library options.
  * @param {string[]} argv
- * @returns {{url?: string, json: boolean, help: boolean, options: object}}
+ * @returns {{url?: string, json: boolean, version: boolean, help: boolean, options: object}}
  */
 function parse(argv) {
   const { values, positionals, tokens } = parseArgs({
@@ -89,12 +90,12 @@ function parse(argv) {
     options: {
       out: { type: 'string' }, width: { type: 'string' }, data: { type: 'string' }, seed: { type: 'string' },
       before: { type: 'string', multiple: true }, state: { type: 'string' }, click: { type: 'string', multiple: true }, clip: { type: 'string', multiple: true }, 'clip-seconds': { type: 'string' },
-      wait: { type: 'string', multiple: true }, fill: { type: 'string', multiple: true }, select: { type: 'string', multiple: true }, timeout: { type: 'string' }, scroll: { type: 'string' }, 'scroll-in': { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, 'asset-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      wait: { type: 'string', multiple: true }, fill: { type: 'string', multiple: true }, select: { type: 'string', multiple: true }, timeout: { type: 'string' }, scroll: { type: 'string' }, 'scroll-in': { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, 'asset-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, version: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
   if (values['scroll-in'] != null && values.scroll == null) throw new Error('--scroll-in needs --scroll');
   return {
-    url: positionals[0], json: Boolean(values.json), help: Boolean(values.help) || (!positionals.length && !values.batch), batch: values.batch,
+    url: positionals[0], json: Boolean(values.json), version: Boolean(values.version), help: Boolean(values.help) || (!positionals.length && !values.batch), batch: values.batch,
     options: {
       out: values.out, width: values.width, data: values.data, seed: values.seed, before: values.before, state: values.state,
       steps: tokens.filter((t) => t.kind === 'option' && ['click', 'wait', 'fill', 'select'].includes(t.name)).map((t) => (t.name === 'fill' || t.name === 'select' ? { [t.name]: splitAssignment(t.name, t.value) } : { [t.name]: t.value })),
@@ -164,6 +165,7 @@ async function main(argv) {
     process.stderr.write(`${e.message}\n\n${HELP}\n`);
     return EXIT.USAGE;
   }
+  if (args.version) { process.stdout.write(`${require('../package.json').version}\n`); return EXIT.OK; }
   if (args.help) { process.stdout.write(HELP + '\n'); return argv.includes('-h') || argv.includes('--help') ? EXIT.OK : EXIT.USAGE; }
   if (args.batch) return batch(args.batch, args.options.cdp);
   if (!args.options.out) {
