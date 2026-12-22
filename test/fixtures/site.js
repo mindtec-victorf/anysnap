@@ -248,13 +248,20 @@ const LATE = (data) => `<!doctype html><html><head><meta charset="utf-8"><title>
 const HEAVY = `<!doctype html><html><head><meta charset="utf-8"><title>Heavy</title></head><body><p>Heavy</p>
 <script>onload = () => document.body.insertAdjacentHTML('beforeend', '<video src="/stream.mp4" autoplay muted></video><img id="huge" src="/img/huge.png" width="800" height="400">');</script></body></html>`;
 
+/** A page whose eight videos ask the server for more connections than a browser opens, with an image after them, all added after the load. */
+const THEATER = `<!doctype html><html><head><meta charset="utf-8"><title>Theater</title></head><body><p>Theater</p>
+<script>onload = () => {
+  document.body.insertAdjacentHTML('beforeend', Array.from({ length: 8 }, (_, i) => '<video src="/stream.mp4?' + i + '" autoplay muted></video>').join(''));
+  setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<img id="last" src="/img/after.svg" alt="">'), 100);
+};</script></body></html>`;
+
 /**
  * Starts the fixture site on a random local port. `close` stops it and ends every open connection, idle or busy.
  * @returns {Promise<{url: string, close: () => Promise<void>, server: http.Server}>}
  */
 function start() {
   const routes = {
-    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')], '/steps': ['text/html', STEPS], '/form': ['text/html', FORM], '/fidelity': ['text/html', FIDELITY], '/nested': ['text/html', NESTED], '/scrolly': ['text/html', SCROLLY], '/heavy': ['text/html', HEAVY], '/late': ['text/html', LATE('/slow?ms=7000')], '/stuck': ['text/html', LATE('/slow?ms=600000')],
+    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')], '/steps': ['text/html', STEPS], '/form': ['text/html', FORM], '/fidelity': ['text/html', FIDELITY], '/nested': ['text/html', NESTED], '/scrolly': ['text/html', SCROLLY], '/heavy': ['text/html', HEAVY], '/theater': ['text/html', THEATER], '/img/after.svg': ['image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"/>'], '/late': ['text/html', LATE('/slow?ms=7000')], '/stuck': ['text/html', LATE('/slow?ms=600000')],
     '/css/one.css': ['text/css', '.one{color:#111;background:url(/img/bg.png)}'], '/css/two.css': ['text/css', '.two{color:#222}'],
     '/css/main.css': ['text/css', MAIN_CSS], '/css/base.css': ['text/css', BASE_CSS],
     '/img/bg.png': ['image/png', PNG], '/img/logo.svg': ['image/svg+xml', SVG],
@@ -290,6 +297,11 @@ function start() {
     }
     if (u.pathname === '/stream.mp4' || u.pathname === '/img/huge.png') {
       const size = 5 * 1024 * 1024;
+      const part = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || '');
+      if (part) {
+        res.writeHead(206, { 'content-type': 'video/mp4', 'content-range': `bytes ${part[1]}-${part[2]}/${size}`, 'content-length': part[2] - part[1] + 1 });
+        return res.end(Buffer.alloc(part[2] - part[1] + 1));
+      }
       res.writeHead(200, { 'content-type': u.pathname === '/stream.mp4' ? 'video/mp4' : 'image/png', 'content-length': size });
       server.sent = server.sent || {};
       const step = setInterval(() => { server.sent[u.pathname] = (server.sent[u.pathname] || 0) + 16384; res.write(Buffer.alloc(16384)); }, 100);

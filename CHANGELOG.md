@@ -12,7 +12,8 @@
 - **Late content is waited for:** past 5 s after the load, a page whose script, stylesheet or data is still on its way
   gets up to 20 s. A page that polls is not held. When the time is over, the report has the `still-loading` warning.
 - **Videos and images above `--max-asset-kb` no longer hold the freeze:** a video that keeps downloading made every page
-  wait the full 5 s, and an image over the limit was downloaded twice before it was left out.
+  wait the full 5 s, and an image over the limit was downloaded twice before it was left out. Videos are now asked for
+  1 MB at a time, so six of them no longer take every connection to the server and leave its images waiting.
 - **`--batch` prints each line as soon as it is ready**, still in the order of the jobs, instead of all at the end.
 - **`--version`** prints the version number and nothing else.
 - **A link inside a link stays inside:** the HTML parser splits links a script nested, so a card lost its layout when the

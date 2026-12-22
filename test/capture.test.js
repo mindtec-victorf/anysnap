@@ -77,3 +77,11 @@ test('a video that never ends and an image above the limit do not hold the freez
   assert.deepEqual(r.warnings, []);
   assert.ok(site.server.sent['/img/huge.png'] < 1024 * 1024, `${site.server.sent['/img/huge.png']} bytes sent`);
 });
+
+test('videos do not take every connection to the server from the images after them', opts, async () => {
+  const t = Date.now();
+  const r = await snapshot(`${site.url}/theater`, { browser });
+  assert.ok(Date.now() - t < 4500, `took ${Date.now() - t} ms`);
+  assert.match(r.html, /id="last" src="data:image\/svg/);
+  assert.equal((r.html.match(/<video/g) || []).length, 8);
+});
