@@ -49,8 +49,9 @@ Options:
                         page's origin it requested), "scrolled" and "popovers" (elements marked
                         data-anysnap-scroll and data-anysnap-popover in the HTML) and "warnings", a
                         list of {code, message}: origin-mismatch (resources asked at another local host
-                        on the same port, fetched from the --url host) and no-hydration (a /_next/
-                        request failed, so the page froze without its JavaScript)
+                        on the same port, fetched from the --url host), no-hydration (a /_next/
+                        request failed, so the page froze without its JavaScript) and still-loading
+                        (content asked by the page had no full answer 20 s after the load)
   --version             print the version number of AnySnap and nothing else
   -h, --help            show this help
 

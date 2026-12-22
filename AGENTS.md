@@ -34,6 +34,8 @@ page from the top with inner areas expanded: a viewer that wants the scroll and 
   of `--url`, so the CSS is in; fix the app URL so the live page matches.
 - `no-hydration`: a request under `/_next/` failed or got a 4xx or 5xx, so the Next.js page was frozen without its
   JavaScript. On `next dev`, add the host to `allowedDevOrigins` in `next.config`.
+- `still-loading`: a script, a stylesheet or data the page asked for had no full answer 20 s after the load, so part of
+  the page may be frozen as "Loading…". The message names the first address; freeze again, or `--wait` for the content.
 
 On failure: `{"error":"<code>","message":"..."}` and a non-zero exit code. A `warning` field means the
 browser did not close in 10 s; it says whether AnySnap killed it. The file is written, and the same notice is on stderr.
