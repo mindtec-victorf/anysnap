@@ -203,12 +203,6 @@ document.getElementById('root').append(
   el('a', { href: '/cell', id: 'celled' }, el('table', {}, el('tbody', {}, el('tr', {}, el('td', { id: 'td' }, el('a', { href: '/in-cell', id: 'incell' }, 'Cell')))))));
 </script></body></html>`;
 
-/**
- * A page as tall as several windows whose looks follow the scroll: a hero of 100vh with one text faded by a scroll timeline and
- * one faded by a script, both visible at the top and gone at the end of the scroll (a script that finds nothing to scroll takes it as
- * the end), an overlay the scroll shows, cards revealed when seen and a list requested when seen, answered after 700 ms.
- * @type {string}
- */
 const SCROLLY = `<!doctype html><html><head><meta charset="utf-8"><title>Scrolly</title><style>
 html{scroll-behavior:smooth}body{margin:0;font:16px/20px sans-serif}.hero{position:relative;height:100vh;background:#246;color:#fff}.hero > *{position:absolute;left:40px;margin:0}
 #native{top:100px}#js{top:200px}#veil{inset:0;background:#c00;opacity:0}.card{height:300px;margin:40px;background:#ddd;opacity:0}#half{height:50vh;background:#cfc}
@@ -244,11 +238,9 @@ document.querySelectorAll('.card, #list').forEach((e) => seen.observe(e));
 const LATE = (data) => `<!doctype html><html><head><meta charset="utf-8"><title>Late</title></head><body><p id="out">Skeleton</p>
 <script>onload = () => { const end = Date.now() + 400; while (Date.now() < end); fetch('${data}').then((r) => r.text()).then((t) => { document.getElementById('out').textContent = t; }); };</script></body></html>`;
 
-/** A page with a video whose answer never ends and an image of 5 MB sent slowly, both added after the load. */
 const HEAVY = `<!doctype html><html><head><meta charset="utf-8"><title>Heavy</title></head><body><p>Heavy</p>
 <script>onload = () => document.body.insertAdjacentHTML('beforeend', '<video src="/stream.mp4" autoplay muted></video><img id="huge" src="/img/huge.png" width="800" height="400">');</script></body></html>`;
 
-/** A page whose eight videos ask the server for more connections than a browser opens, with an image after them, all added after the load. */
 const THEATER = `<!doctype html><html><head><meta charset="utf-8"><title>Theater</title></head><body><p>Theater</p>
 <script>onload = () => {
   document.body.insertAdjacentHTML('beforeend', Array.from({ length: 8 }, (_, i) => '<video src="/stream.mp4?' + i + '" autoplay muted></video>').join(''));
