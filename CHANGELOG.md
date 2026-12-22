@@ -15,6 +15,8 @@
   wait the full 5 s, and an image over the limit was downloaded twice before it was left out. Videos are now asked for
   1 MB at a time, so six of them no longer take every connection to the server and leave its images waiting.
 - **`--batch` prints each line as soon as it is ready**, still in the order of the jobs, instead of all at the end.
+- **`--batch --as-ready`** prints each line when its page ends, whatever the order, with `index`, the position of the job in the
+  list from 0, so a slow page does not hold the ones already done.
 - **`--version`** prints the version number and nothing else.
 - **A link inside a link stays inside:** the HTML parser splits links a script nested, so a card lost its layout when the
   frozen page was opened. The inner link is now wrapped in an `<applet style="display: contents">`, which the parser treats

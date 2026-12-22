@@ -68,7 +68,8 @@ browser did not close in 10 s; it says whether AnySnap killed it. The file is wr
   a relative path instead of data URIs, so each is stored once for all screens. Keep the pages and the
   folders together.
 - `--batch <jobs.json>` freezes a list of `{url, out, ...options}` in one browser, four at a time, and prints one JSON line per
-  job, in order, as soon as each is ready. `--version` prints only the version number.
+  job, in order, as soon as each is ready; with `--as-ready`, in the order they end, each with `index`, the position of its job
+  from 0, so a slow page does not hold the others. `--version` prints only the version number.
 - `--seed <s>` for the same fakes across runs; `--width <px>` (default 1100).
 
 ## Exit codes

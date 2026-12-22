@@ -10,11 +10,12 @@ const HELP = `anysnap: freeze any web screen into one self-contained HTML file, 
 
 Usage:
   anysnap <url> --out <file.html> [options]
-  anysnap --batch <jobs.json> [--cdp <url>]
+  anysnap --batch <jobs.json> [--as-ready] [--cdp <url>]
       jobs.json: [{"url", "out", "width", "data", "seed", "before", "state", "steps": [{"click"}, {"wait"}, {"fill": {"selector", "value"}} or {"select": {...}}, ...], "timeout",
       "clip", "clipSeconds", "scroll": {"selector", "to"}, "maxAssetKb", "cssDir", "assetDir"}, ...]; one browser freezes them
       all, four at a time, and one JSON line per job is printed in order, as soon as it is ready. The older "click" (list) and "wait" still work and
-      run after "steps", all clicks first
+      run after "steps", all clicks first. With --as-ready each line is printed when its page ends, in any order,
+      and has "index", the position of the job in the list, from 0
 
 Options:
   --out <file>          HTML file to write (required)
@@ -83,7 +84,7 @@ function splitAssignment(flag, text) {
 /**
  * Parses the command line into the URL and the library options.
  * @param {string[]} argv
- * @returns {{url?: string, json: boolean, version: boolean, help: boolean, options: object}}
+ * @returns {{url?: string, asReady: boolean, json: boolean, version: boolean, help: boolean, options: object}}
  */
 function parse(argv) {
   const { values, positionals, tokens } = parseArgs({
@@ -91,12 +92,13 @@ function parse(argv) {
     options: {
       out: { type: 'string' }, width: { type: 'string' }, data: { type: 'string' }, seed: { type: 'string' },
       before: { type: 'string', multiple: true }, state: { type: 'string' }, click: { type: 'string', multiple: true }, clip: { type: 'string', multiple: true }, 'clip-seconds': { type: 'string' },
-      wait: { type: 'string', multiple: true }, fill: { type: 'string', multiple: true }, select: { type: 'string', multiple: true }, timeout: { type: 'string' }, scroll: { type: 'string' }, 'scroll-in': { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, 'asset-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, json: { type: 'boolean' }, version: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      wait: { type: 'string', multiple: true }, fill: { type: 'string', multiple: true }, select: { type: 'string', multiple: true }, timeout: { type: 'string' }, scroll: { type: 'string' }, 'scroll-in': { type: 'string' }, 'max-asset-kb': { type: 'string' }, 'css-dir': { type: 'string' }, 'asset-dir': { type: 'string' }, cdp: { type: 'string' }, batch: { type: 'string' }, 'as-ready': { type: 'boolean' }, json: { type: 'boolean' }, version: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
   if (values['scroll-in'] != null && values.scroll == null) throw new Error('--scroll-in needs --scroll');
+  if (values['as-ready'] && !values.batch) throw new Error('--as-ready needs --batch');
   return {
-    url: positionals[0], json: Boolean(values.json), version: Boolean(values.version), help: Boolean(values.help) || (!positionals.length && !values.batch), batch: values.batch,
+    url: positionals[0], asReady: Boolean(values['as-ready']), json: Boolean(values.json), version: Boolean(values.version), help: Boolean(values.help) || (!positionals.length && !values.batch), batch: values.batch,
     options: {
       out: values.out, width: values.width, data: values.data, seed: values.seed, before: values.before, state: values.state,
       steps: tokens.filter((t) => t.kind === 'option' && ['click', 'wait', 'fill', 'select'].includes(t.name)).map((t) => (t.name === 'fill' || t.name === 'select' ? { [t.name]: splitAssignment(t.name, t.value) } : { [t.name]: t.value })),
@@ -109,13 +111,15 @@ function parse(argv) {
 
 /**
  * Freezes every job of the JSON file `file` (a list of {url, out, ...snapshot options}) in one browser, four at a time, scaling down once each image the pages share, prints
- * one JSON line per job in the order of the file (the report, or {error, message}), each as soon as it and the ones before it are done, and returns 0 when all succeeded, else the
- * exit code of the first failure; a file that cannot be read or is not a list returns the usage code.
+ * one JSON line per job in the order of the file (the report, or {error, message}), each as soon as it and the ones before it are done, or, with `asReady`,
+ * each as soon as it is done, with `index`, its position in the file from 0; and returns 0 when all succeeded, else the
+ * exit code of the first failure in the order of the file; a file that cannot be read or is not a list returns the usage code.
  * @param {string} file path of the jobs file
  * @param {string} [cdp] DevTools endpoint of a running browser to use, as --cdp
+ * @param {boolean} [asReady]
  * @returns {Promise<number>}
  */
-async function batch(file, cdp) {
+async function batch(file, cdp, asReady = false) {
   let jobs;
   try {
     jobs = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -143,7 +147,8 @@ async function batch(file, cdp) {
       } catch (e) {
         lines[i] = { exit: e.exit ?? EXIT.ERROR, report: { error: e.code || 'error', message: e.message, url: jobs[i].url } };
       }
-      while (lines[printed]) process.stdout.write(JSON.stringify(lines[printed++].report) + '\n');
+      if (asReady) process.stdout.write(JSON.stringify({ index: i, ...lines[i].report }) + '\n');
+      else while (lines[printed]) process.stdout.write(JSON.stringify(lines[printed++].report) + '\n');
     }
   };
   try {
@@ -169,7 +174,7 @@ async function main(argv) {
   }
   if (args.version) { process.stdout.write(`${require('../package.json').version}\n`); return EXIT.OK; }
   if (args.help) { process.stdout.write(HELP + '\n'); return argv.includes('-h') || argv.includes('--help') ? EXIT.OK : EXIT.USAGE; }
-  if (args.batch) return batch(args.batch, args.options.cdp);
+  if (args.batch) return batch(args.batch, args.options.cdp, args.asReady);
   if (!args.options.out) {
     const msg = '--out is required';
     if (args.json) process.stdout.write(JSON.stringify({ error: 'usage', message: msg }) + '\n'); else process.stderr.write(msg + '\n');

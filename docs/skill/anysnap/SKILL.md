@@ -57,6 +57,7 @@ to stderr, and the file is written.
 | `--max-asset-kb <n>` | assets above this size keep their URL instead of being inlined, default 2048 |
 | `--json` | one JSON line on stdout, success or failure |
 | `--batch <jobs.json>` | instead of a URL: a list of `{url, out, ...options}` frozen in one browser, four at a time, one JSON line per job, in order, as soon as each is ready |
+| `--as-ready` | with `--batch`: print each line when its page ends, in any order, with `index`, the position of the job in the list from 0 |
 | `--version` | print only the version number |
 
 ## Signed-in pages
