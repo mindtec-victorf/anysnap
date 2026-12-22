@@ -1,12 +1,23 @@
 # Changelog
 
-## Unreleased
+## 1.10.0
 
 - **Faster `--batch`:** an image that several pages share is scaled down once for the whole batch instead of once per
   page. 16 pages of an app with shared photos went from 19.0 s to 10.7 s on Linux and from 17.8 s to 10.2 s on Windows
   (4-core CI machines, median of 5 runs); the frozen pages are the same, pixel by pixel. In the library, pass the same
-  `images` Map to each `snapshot`.
+  `images` Map to each `snapshot`. Up to six images are scaled down at once, one limit for the whole batch: 25 photos of
+  1.5 MB went from 12.5 s to 5.4 s on Linux and from 16.2 s to 7.5 s on Windows, with four at once on 4 cores, into the same bytes.
+- **The copy looks as the page does at its top:** a text faded by the scroll (a scroll timeline, or a script that reads the
+  scroll position) was frozen at the end of the scroll, so it was invisible. Sections as tall as the window (`100vh`)
+  no longer grow while the page is captured, and what appears or loads when it is scrolled into view is in the copy.
+- **Late content is waited for:** past 5 s after the load, a page whose script, stylesheet or data is still on its way
+  gets up to 20 s. A page that polls is not held. When the time is over, the report has the `still-loading` warning.
+- **Videos and images above `--max-asset-kb` no longer hold the freeze:** a video that keeps downloading made every page
+  wait the full 5 s, and an image over the limit was downloaded twice before it was left out. Videos are now asked for
+  1 MB at a time, so six of them no longer take every connection to the server and leave its images waiting.
 - **`--batch` prints each line as soon as it is ready**, still in the order of the jobs, instead of all at the end.
+- **`--batch --as-ready`** prints each line when its page ends, whatever the order, with `index`, the position of the job in the
+  list from 0, so a slow page does not hold the ones already done.
 - **`--version`** prints the version number and nothing else.
 - **A link inside a link stays inside:** the HTML parser splits links a script nested, so a card lost its layout when the
   frozen page was opened. The inner link is now wrapped in an `<applet style="display: contents">`, which the parser treats

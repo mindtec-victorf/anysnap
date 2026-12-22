@@ -203,13 +203,57 @@ document.getElementById('root').append(
   el('a', { href: '/cell', id: 'celled' }, el('table', {}, el('tbody', {}, el('tr', {}, el('td', { id: 'td' }, el('a', { href: '/in-cell', id: 'incell' }, 'Cell')))))));
 </script></body></html>`;
 
+const SCROLLY = `<!doctype html><html><head><meta charset="utf-8"><title>Scrolly</title><style>
+html{scroll-behavior:smooth}body{margin:0;font:16px/20px sans-serif}.hero{position:relative;height:100vh;background:#246;color:#fff}.hero > *{position:absolute;left:40px;margin:0}
+#native{top:100px}#js{top:200px}#veil{inset:0;background:#c00;opacity:0}.card{height:300px;margin:40px;background:#ddd;opacity:0}#half{height:50vh;background:#cfc}
+</style></head><body>
+<section class="hero" id="hero"><p id="native">Native text</p><p id="js" style="opacity: 1">Script text</p><div id="veil" style="opacity: 0"></div></section>
+${Array.from({ length: 5 }, (_, i) => `<div class="card" id="card${i}">Card ${i}</div>`).join('')}
+<div id="half">Half</div><p id="low" style="opacity: 1">Low text</p><div id="list">Loading list</div>
+<script>
+const $ = (i) => document.getElementById(i);
+$('native').animate({ opacity: [1, 1, 0], offset: [0, 0.7, 1] }, { fill: 'both', timeline: new ScrollTimeline({ source: document.documentElement }) });
+const follow = () => {
+  const room = document.documentElement.scrollHeight - innerHeight;
+  const p = room > 0 ? scrollY / room : 1;
+  for (const i of ['js', 'low']) $(i).style.opacity = String(p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3);
+  $('js').style.transform = 'translateY(' + -80 * p + 'px)';
+  $('veil').style.opacity = String(p);
+};
+addEventListener('scroll', follow); addEventListener('resize', follow); follow();
+const seen = new IntersectionObserver((list) => list.forEach((e) => {
+  if (!e.isIntersecting) return;
+  seen.unobserve(e.target);
+  if (e.target.id === 'list') fetch('/slow?ms=700').then((r) => r.text()).then((t) => { $('list').textContent = t; });
+  else e.target.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 200, fill: 'both' }).onfinish = () => { e.target.style.opacity = '1'; };
+}));
+document.querySelectorAll('.card, #list').forEach((e) => seen.observe(e));
+</script></body></html>`;
+
+/**
+ * A page that shows a skeleton until its data arrives, requested 400 ms after the load.
+ * @param {string} data address of the data
+ * @returns {string}
+ */
+const LATE = (data) => `<!doctype html><html><head><meta charset="utf-8"><title>Late</title></head><body><p id="out">Skeleton</p>
+<script>onload = () => { const end = Date.now() + 400; while (Date.now() < end); fetch('${data}').then((r) => r.text()).then((t) => { document.getElementById('out').textContent = t; }); };</script></body></html>`;
+
+const HEAVY = `<!doctype html><html><head><meta charset="utf-8"><title>Heavy</title></head><body><p>Heavy</p>
+<script>onload = () => document.body.insertAdjacentHTML('beforeend', '<video src="/stream.mp4" autoplay muted></video><img id="huge" src="/img/huge.png" width="800" height="400">');</script></body></html>`;
+
+const THEATER = `<!doctype html><html><head><meta charset="utf-8"><title>Theater</title></head><body><p>Theater</p>
+<script>onload = () => {
+  document.body.insertAdjacentHTML('beforeend', Array.from({ length: 8 }, (_, i) => '<video src="/stream.mp4?' + i + '" autoplay muted></video>').join(''));
+  setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<img id="last" src="/img/after.svg" alt="">'), 100);
+};</script></body></html>`;
+
 /**
  * Starts the fixture site on a random local port. `close` stops it and ends every open connection, idle or busy.
  * @returns {Promise<{url: string, close: () => Promise<void>, server: http.Server}>}
  */
 function start() {
   const routes = {
-    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')], '/steps': ['text/html', STEPS], '/form': ['text/html', FORM], '/fidelity': ['text/html', FIDELITY], '/nested': ['text/html', NESTED],
+    '/app': ['text/html', APP], '/data': ['text/html', DATA], '/one': ['text/html', FLOW('one')], '/two': ['text/html', FLOW('two')], '/steps': ['text/html', STEPS], '/form': ['text/html', FORM], '/fidelity': ['text/html', FIDELITY], '/nested': ['text/html', NESTED], '/scrolly': ['text/html', SCROLLY], '/heavy': ['text/html', HEAVY], '/theater': ['text/html', THEATER], '/img/after.svg': ['image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"/>'], '/late': ['text/html', LATE('/slow?ms=7000')], '/stuck': ['text/html', LATE('/slow?ms=600000')],
     '/css/one.css': ['text/css', '.one{color:#111;background:url(/img/bg.png)}'], '/css/two.css': ['text/css', '.two{color:#222}'],
     '/css/main.css': ['text/css', MAIN_CSS], '/css/base.css': ['text/css', BASE_CSS],
     '/img/bg.png': ['image/png', PNG], '/img/logo.svg': ['image/svg+xml', SVG],
@@ -238,6 +282,22 @@ function start() {
       if (!req.headers['sec-fetch-dest']) return null;
       res.writeHead(200, { 'content-type': 'font/woff2' });
       return res.end(BIG_FONT);
+    }
+    if (u.pathname === '/slow') {
+      const wait = setTimeout(() => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('Loaded'); }, Number(u.searchParams.get('ms')));
+      return res.on('close', () => clearTimeout(wait));
+    }
+    if (u.pathname === '/stream.mp4' || u.pathname === '/img/huge.png') {
+      const size = 5 * 1024 * 1024;
+      const part = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || '');
+      if (part) {
+        res.writeHead(206, { 'content-type': 'video/mp4', 'content-range': `bytes ${part[1]}-${part[2]}/${size}`, 'content-length': part[2] - part[1] + 1 });
+        return res.end(Buffer.alloc(part[2] - part[1] + 1));
+      }
+      res.writeHead(200, { 'content-type': u.pathname === '/stream.mp4' ? 'video/mp4' : 'image/png', 'content-length': size });
+      server.sent = server.sent || {};
+      const step = setInterval(() => { server.sent[u.pathname] = (server.sent[u.pathname] || 0) + 16384; res.write(Buffer.alloc(16384)); }, 100);
+      return res.on('close', () => clearInterval(step));
     }
     if (u.pathname === '/poll') { res.writeHead(200, { 'content-type': 'text/plain' }); return setTimeout(() => res.end('ok'), 250); }
     if (u.pathname === '/navbar') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(NAVBAR); }

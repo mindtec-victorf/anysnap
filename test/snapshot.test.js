@@ -545,6 +545,28 @@ test('--batch prints each line as soon as it and the ones before it are ready', 
   assert.ok(seen[1][1] - seen[0][1] > 1000, `the first line came ${seen[1][1] - seen[0][1]} ms before the second`);
 });
 
+test('--batch --as-ready prints each line as its page ends, with the index of its job, failures too', opts, async () => {
+  const jobs = path.join(dir, 'ready-jobs.json');
+  fs.writeFileSync(jobs, JSON.stringify([
+    { url: `${site.url}/steps?late=4000`, out: path.join(dir, 'r0.html'), steps: [{ wait: '#late' }] },
+    { url: `${site.url}/data`, out: path.join(dir, 'r1.html') },
+    { url: 'http://127.0.0.1:1/nothing', out: path.join(dir, 'r2.html'), timeout: 5000 },
+  ]));
+  const seen = [];
+  const code = await new Promise((resolve) => {
+    const p = spawn(process.execPath, [CLI, '--batch', jobs, '--as-ready']);
+    require('readline').createInterface({ input: p.stdout }).on('line', (l) => seen.push([JSON.parse(l), Date.now()]));
+    p.on('close', resolve);
+  });
+  assert.equal(code, 4);
+  assert.equal(seen.length, 3);
+  assert.equal(seen[2][0].index, 0);
+  assert.ok(seen[2][1] - seen[1][1] > 1000, `the slow page came ${seen[2][1] - seen[1][1]} ms after the others`);
+  for (const [r] of seen) assert.equal(r.index === 2 ? r.error : path.basename(r.file), ['r0.html', 'r1.html', 'page_failed'][r.index]);
+  const bad = await cli([`${site.url}/data`, '--out', path.join(dir, 'r3.html'), '--as-ready']);
+  assert.equal(bad.code, 2);
+});
+
 test('--batch reports the URLs of the page origin each page requested, each once, without the --before pages', opts, async () => {
   const jobs = path.join(dir, 'req-jobs.json');
   fs.writeFileSync(jobs, JSON.stringify([

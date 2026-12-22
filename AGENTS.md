@@ -34,6 +34,8 @@ page from the top with inner areas expanded: a viewer that wants the scroll and 
   of `--url`, so the CSS is in; fix the app URL so the live page matches.
 - `no-hydration`: a request under `/_next/` failed or got a 4xx or 5xx, so the Next.js page was frozen without its
   JavaScript. On `next dev`, add the host to `allowedDevOrigins` in `next.config`.
+- `still-loading`: a script, a stylesheet or data the page asked for had no full answer 20 s after the load, so part of
+  the page may be frozen as "Loading…". The message names the first address; freeze again, or `--wait` for the content.
 
 On failure: `{"error":"<code>","message":"..."}` and a non-zero exit code. A `warning` field means the
 browser did not close in 10 s; it says whether AnySnap killed it. The file is written, and the same notice is on stderr.
@@ -66,7 +68,8 @@ browser did not close in 10 s; it says whether AnySnap killed it. The file is wr
   a relative path instead of data URIs, so each is stored once for all screens. Keep the pages and the
   folders together.
 - `--batch <jobs.json>` freezes a list of `{url, out, ...options}` in one browser, four at a time, and prints one JSON line per
-  job, in order, as soon as each is ready. `--version` prints only the version number.
+  job, in order, as soon as each is ready; with `--as-ready`, in the order they end, each with `index`, the position of its job
+  from 0, so a slow page does not hold the others. `--version` prints only the version number.
 - `--seed <s>` for the same fakes across runs; `--width <px>` (default 1100).
 
 ## Exit codes

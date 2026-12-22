@@ -178,3 +178,20 @@ test('a response body that never ends, or one announced too large, does not hold
   assert.deepEqual([...loaded.keys()], ['http://h/ok.woff2']);
   assert.equal(bigRead, false);
 });
+
+test('a body announced above the limit is refused before it is downloaded', async () => {
+  let sent = 0;
+  const s = http.createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'image/png', 'content-length': 5 * 1024 * 1024 });
+    const step = setInterval(() => { sent += 1024; res.write(Buffer.alloc(1024)); }, 20);
+    res.on('close', () => clearInterval(step));
+  });
+  await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+  const origin = `http://127.0.0.1:${s.address().port}`;
+  const t = Date.now();
+  const f = await createFetcher(session, { target: origin, maxBytes: 2048 });
+  assert.equal(await f.asset(`${origin}/big.png`), null);
+  assert.ok(Date.now() - t < 1000 && sent < 64 * 1024, `${Date.now() - t} ms, ${sent} bytes`);
+  s.closeAllConnections();
+  s.close();
+});
