@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.0
 
 - **Faster `--batch`:** an image that several pages share is scaled down once for the whole batch instead of once per
   page. 16 pages of an app with shared photos went from 19.0 s to 10.7 s on Linux and from 17.8 s to 10.2 s on Windows

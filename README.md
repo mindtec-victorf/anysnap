@@ -70,6 +70,7 @@ Many screens in one run, one browser, four at a time (one JSON line per job, in 
 
 ```bash
 anysnap --batch jobs.json   # [{"url": "https://app.acme.com/a", "out": "a.html"}, ...]
+anysnap --batch jobs.json --as-ready   # each report as its page ends, with the index of its job
 ```
 
 A screen scrolled inside a panel (the scroll and open popovers are kept as `data-anysnap-scroll` and
