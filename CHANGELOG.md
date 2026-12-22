@@ -5,7 +5,8 @@
 - **Faster `--batch`:** an image that several pages share is scaled down once for the whole batch instead of once per
   page. 16 pages of an app with shared photos went from 19.0 s to 10.7 s on Linux and from 17.8 s to 10.2 s on Windows
   (4-core CI machines, median of 5 runs); the frozen pages are the same, pixel by pixel. In the library, pass the same
-  `images` Map to each `snapshot`.
+  `images` Map to each `snapshot`. Up to six images are scaled down at once, one limit for the whole batch: 25 photos of
+  1.5 MB went from 12.5 s to 5.4 s on Linux and from 16.2 s to 7.5 s on Windows, with four at once on 4 cores, into the same bytes.
 - **The copy looks as the page does at its top:** a text faded by the scroll (a scroll timeline, or a script that reads the
   scroll position) was frozen at the end of the scroll, so it was invisible. Sections as tall as the window (`100vh`)
   no longer grow while the page is captured, and what appears or loads when it is scrolled into view is in the copy.
